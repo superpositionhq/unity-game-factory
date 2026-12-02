@@ -1995,6 +1995,10 @@ class Dataset(Base):
                     write(ds, f'History/lfs/objects/{f[:2]}/{f[2:4]}/{f}', read(os.path.join(d, f), 'rb'))
                     n_lfs += 1
                     lfs_bytes += os.path.getsize(os.path.join(d, f))
+        write(ds, 'History/sessions/messages.jsonl', json.dumps({'time': '2026-11-10T10:00:00Z', 'session_id': 'session_01',
+                                                                  'role': 'user', 'text': 'Make the kiln game.'}) + '\n')
+        write(ds, 'History/sessions/actions.jsonl', json.dumps({'time': '2026-11-10T10:00:05Z', 'session_id': 'session_01',
+                                                                 'event': 'PostToolUse'}) + '\n')
         tasks_src = os.path.join(self.tmp, f'tasks{self.n}')
         os.makedirs(tasks_src)
         names = sorted(f'{SLUG}-{n}' for n in TASKS)
@@ -2029,7 +2033,8 @@ class Dataset(Base):
              'build': {'config': 'Release', 'commit': head, 'exe': 'Build/KilnRun.exe'},
              'history': {'bundle': f'History/{SLUG}.bundle', 'head': head,
                          'commits': int(git(repo, 'rev-list', '--count', 'main')), 'refs': ['refs/heads/main'],
-                         'lfs_objects': n_lfs, 'lfs_bytes': lfs_bytes, 'authors_anonymised': True},
+                         'lfs_objects': n_lfs, 'lfs_bytes': lfs_bytes, 'authors_anonymised': True,
+                         'sessions': {n: {'file': f'History/sessions/{n}.jsonl', 'rows': 1} for n in ('messages', 'actions')}},
              'brief': {'brief': 'Brief/brief.md', 'design': 'Brief/design.md'},
              'tasks': {'count': len(names), 'names': names, 'schema': 'game-task/1'}}
         if mutate:
@@ -2108,6 +2113,37 @@ class Dataset(Base):
         vg.check_dataset(rep, self.make_zip(mutate), 'dataset')
         self.assertEqual(errors(rep), ['Gameplay/ is pending: a game is rejected without a gameplay video; record a scenario '
                                        'of the release commit and package again'])
+
+    def test_sessions_required(self):
+        """A game without History/sessions/messages.jsonl or actions.jsonl, or with one of them empty, is rejected."""
+        for name in ('messages', 'actions'):
+            def missing(m, ds):
+                os.remove(os.path.join(ds, 'History', 'sessions', f'{name}.jsonl'))
+                m['files'] = [f for f in m['files'] if f['path'] != f'History/sessions/{name}.jsonl']
+                m['totals'] = {'files': len(m['files']), 'bytes': sum(f['bytes'] for f in m['files'])}
+            self.n = f'{name}-missing'   # make_zip writes each dataset into a folder of its own
+            rep = vg.Report()
+            vg.check_dataset(rep, self.make_zip(missing), 'dataset')
+            self.assertIn(f'no {name}.jsonl: a game is rejected without its creation sessions (package it again where '
+                          'they were recorded)', errors(rep))
+
+            def empty(m, ds):
+                write(ds, f'History/sessions/{name}.jsonl', '\n')
+                for f in m['files']:
+                    if f['path'] == f'History/sessions/{name}.jsonl':
+                        f.update(bytes=1, sha256=hashlib.sha256(b'\n').hexdigest())
+                m['totals'] = {'files': len(m['files']), 'bytes': sum(f['bytes'] for f in m['files'])}
+            self.n = f'{name}-empty'
+            rep = vg.Report()
+            vg.check_dataset(rep, self.make_zip(empty), 'dataset')
+            self.assertEqual(errors(rep), [f'{name}.jsonl holds no row: a game is rejected without its creation sessions'])
+
+            def unlisted(m, ds):
+                del m['history']['sessions'][name]
+            self.n = f'{name}-unlisted'
+            rep = vg.Report()
+            vg.check_dataset(rep, self.make_zip(unlisted), 'dataset')
+            self.assertEqual(errors(rep), [f'$.history.sessions: missing "{name}"'])
 
     def test_cli_with_zip(self):
         self.make_zip()

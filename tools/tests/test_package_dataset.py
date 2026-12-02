@@ -509,6 +509,22 @@ class Products(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, onerror=base.onerror)
 
+    def test_a_game_without_its_creation_sessions_refuses(self):
+        rec = os.path.join(self.inp['root'], '.recording', SLUG)
+        for name in ('messages.jsonl', 'actions.jsonl'):
+            os.rename(os.path.join(rec, name), os.path.join(rec, name + '.away'))
+            r = run(self.inp, '--dry-run')
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn(f'error: no {os.path.join(rec, name)}: a game is rejected without its creation sessions', r.stdout)
+            os.rename(os.path.join(rec, name + '.away'), os.path.join(rec, name))
+
+    def test_a_game_whose_sessions_are_all_left_out_refuses(self):
+        r = run(self.inp, '--exclude-sessions', ','.join((S1, S2, S3)))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('History/sessions/ would hold no row of messages.jsonl or actions.jsonl', r.stderr)
+        out = os.path.join(self.inp['root'], 'deliverables')
+        self.assertFalse([f for f in (os.listdir(out) if os.path.isdir(out) else []) if f.endswith('.zip')], 'no zip is written')
+
     def test_without_ready_the_replay_is_pending(self):
         head = self.inp['head']
         bundle(self.inp, head, 1, '20990101-000100')
