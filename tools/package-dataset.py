@@ -1870,11 +1870,14 @@ def package(args):
         problems.append('error: no tasks: the repo needs Tasks/<name>.json on its tasks branch (a game ships at least 5; the unity-write-tasks skill)')
     elif len(task_files) < 5:
         problems.append(f'error: {len(task_files)} task(s) on {tasks_at[0]}: a game with fewer than 5 tasks is rejected (the unity-write-tasks skill)')
+    # the creation sessions are part of every game (dataset-layout-v1.json sessions): a game without them is rejected
     if not os.path.isfile(os.path.join(recording, 'actions.jsonl')):
-        warnings.append(f'no {os.path.join(recording, "actions.jsonl")}: History/sessions/ will hold no tool calls')
+        problems.append(f'error: no {os.path.join(recording, "actions.jsonl")}: a game is rejected without its creation '
+                        'sessions\' tool calls in History/sessions/ (record-unity-action.ps1 records them)')
     if not os.path.isfile(os.path.join(recording, 'messages.jsonl')):
-        warnings.append(f'no {os.path.join(recording, "messages.jsonl")}: History/sessions/ will hold no prompts or replies '
-                        '(sessions recorded before they were: record-unity-action.ps1 -Backfill all imports them while their transcripts are on this machine)')
+        problems.append(f'error: no {os.path.join(recording, "messages.jsonl")}: a game is rejected without its creation '
+                        'sessions\' prompts and replies in History/sessions/ (record-unity-action.ps1 -Backfill all imports '
+                        'them while their transcripts are on this machine)')
     zip_name = 'Dataset.zip' if status == 'complete' else 'Dataset.pending.zip'
     step(f'{game}: commit {sha[:12]} ({commit_time.isoformat()}), build {build if exe else "MISSING"}, '
          f'{len(task_files)} task(s) on {tasks_at[0] if tasks_at else "no tasks branch"}, '
@@ -1913,6 +1916,10 @@ def package(args):
     ses_stats = {}
     exclude = [s.strip() for s in args.exclude_sessions.split(',') if s.strip()]
     session_ids = session_logs(recording, commit_time, exclude, os.path.join(stage, 'History', 'sessions'), ses_stats)
+    empty = [n for n in ('messages.jsonl', 'actions.jsonl') if not (ses_stats.get(n) or {}).get('rows')]
+    if empty:
+        raise Refused(f'History/sessions/ would hold no row of {" or ".join(empty)} (none recorded up to the release '
+                      'commit, or every session left out): a game is rejected without its creation sessions')
     authors = {}
     identities = identity_terms(repo, authors)
     rules = build_rules(user, machine, session_ids, identities)

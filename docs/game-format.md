@@ -226,8 +226,8 @@ text the agent tool put into a turn itself. A game recorded before 2026-11-12 ha
 dataset and those named with `--exclude-sessions` are left out; each session is named `session_NN`, the same in both
 files, so `session_id` and `time` tie a reply to its tool calls; the text is scrubbed like every other text file of
 the delivery. `manifest.json` counts the rows (`history.sessions`: `messages` and `actions`, each with `file` and
-`rows`). Both files are optional: a game recorded before the hooks kept prompts and replies has no `messages.jsonl`,
-and the validator reports what it finds here as warnings and notes, never errors. The `user.direction` rows of
+`rows`). Both files are required, each with at least one row: a game without either, or with either empty, is
+rejected (the packager refuses it and the validator reports an error); what is wrong inside a row is a warning. The `user.direction` rows of
 `workflow.jsonl` stay as they are.
 
 **Tasks.** A game is complete when its repo's orphan `tasks` branch has `Tasks/`: tasks an agent can be given on

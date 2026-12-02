@@ -298,7 +298,8 @@
         "refs",
         "lfs_objects",
         "lfs_bytes",
-        "authors_anonymised"
+        "authors_anonymised",
+        "sessions"
       ],
       "properties": {
         "bundle": {
@@ -332,7 +333,11 @@
         },
         "sessions": {
           "type": "object",
-          "description": "the creation sessions in History/sessions/ (optional; one key per file that is there): messages = every prompt the person typed and every reply the model wrote, actions = every tool call",
+          "description": "the creation sessions in History/sessions/ (both files required, each with at least one row): messages = every prompt the person typed and every reply the model wrote, actions = every tool call",
+          "required": [
+            "messages",
+            "actions"
+          ],
           "properties": {
             "messages": {
               "$ref": "#/$defs/session_file"
@@ -451,7 +456,7 @@
         },
         "rows": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 1
         }
       }
     }

@@ -547,8 +547,9 @@ def git_out(*args, input=None):
 
 def check_sessions(rep, area, v, m):
     """Full variant: History/sessions/, the creation sessions as recorded: messages.jsonl (every prompt the person
-    typed and every reply the model wrote) and actions.jsonl (every tool call), one JSON row per line. Games recorded
-    before prompts and replies were have no messages.jsonl; nothing here is an error."""
+    typed and every reply the model wrote) and actions.jsonl (every tool call), one JSON row per line. Both files are
+    required, each with a row (dataset-layout-v1.json sessions): a missing or empty one is an error; what is wrong
+    inside a row is a warning."""
     a = f'{area}: History/sessions'
     files = {'messages.jsonl': ('role', 'text'), 'actions.jsonl': ('event',)}
     stray = sorted(r for r in v.names if r.startswith('History/sessions/') and r[len('History/sessions/'):] not in files)
@@ -558,8 +559,8 @@ def check_sessions(rep, area, v, m):
     for name, keys in files.items():
         rel = f'History/sessions/{name}'
         if not v.has(rel):
-            rep.note(a, f'no {name}' + (': the prompts and replies of the creation sessions are not in this dataset'
-                                        if name == 'messages.jsonl' else ''))
+            rep.error(a, f'no {name}: a game is rejected without its creation sessions (package it again where they '
+                         'were recorded)')
             continue
         rows, bad, raw_ids, sessions, roles = 0, 0, 0, set(), {}
         with v.open_text(rel) as f:
@@ -579,6 +580,9 @@ def check_sessions(rep, area, v, m):
                     raw_ids += 1
                 if name == 'messages.jsonl':
                     roles[r['role']] = roles.get(r['role'], 0) + 1
+        if not rows:
+            rep.error(a, f'{name} holds no row: a game is rejected without its creation sessions')
+            continue
         if bad:
             rep.warn(a, f'{name}: {bad} of {rows} row(s) are not a JSON object with {", ".join(("time", "session_id") + keys)}')
         if raw_ids:

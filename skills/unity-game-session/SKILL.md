@@ -293,7 +293,8 @@ row ids in commit messages are fine.
 - The machine hooks (the same scripts under Claude Code, Codex and Antigravity) record every tool call to
   `<UGF_ROOT>\.recording\<slug>\actions.jsonl`, every prompt the person types and every reply you write to
   `messages.jsonl` beside it, and every commit to `commits.jsonl`; a dataset delivers the first two in
-  `History/sessions/`. Leftover changes are auto-committed as `WIP` at the end of a turn (commit properly instead).
+  `History/sessions/`, and a game without both is rejected: build the game only in sessions the hooks record (the
+  buyer reads how the game was made from them). Leftover changes are auto-committed as `WIP` at the end of a turn (commit properly instead).
 
 ## Replay-friendly work
 
