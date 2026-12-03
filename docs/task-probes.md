@@ -412,8 +412,10 @@ A task play may touch the screen as a phone's player does. Two inputs, each with
 A spot is a point of the screen `[fx, fy]` in fractions 0-1 from its top left, or `{"widget": "MoveStick"}`: the centre
 of the first visible, laid-out widget of that name (a wildcard) or type, whatever its kind (a button, a stick, a
 panel): a uGUI object of a canvas or a UI Toolkit element, found as a `widgets` select finds one (section 2.6), by
-name first, then by type, then a button by the words it shows (its caption, matched as a click matches one). Name the
-control by the words it shows where it shows some, else by a name or type the start (`seed.commit`) already has;
+name first, then by type, then a button by the words it shows (its caption, matched as a click matches one), then
+(probe 1.8.0) the one place on screen whose text reads it, as a click by text finds it (section 1.3), whatever draws the
+text: a game's own touch buttons, with pointer handlers and no uGUI Button, are tapped by their words too; text shown in
+two places or more is a miss naming them. Name the control by the words it shows where it shows some, else by a name or type the start (`seed.commit`) already has;
 never by a name only the reference has (a control the task's thread adds is named otherwise in another fair build;
 `tools/validate-game.py` refuses such a name in a required check's play unless the instruction states it).
 A point is the last resort: its place differs between landscape and portrait. A widget's spot is where it is when
@@ -704,10 +706,12 @@ renderers, else its position.
     `collision` (it or a descendant active in the hierarchy has an enabled collider, 3D or 2D, that isn't a trigger;
     0 when the object is inactive: it is out of the physics scene); `speed` (m/s): its own velocity
     when it reports one that isn't zero (the first of these it has: a non-kinematic Rigidbody, a Dynamic Rigidbody2D,
-    an enabled CharacterController, a NavMeshAgent on its NavMesh), else how far it moved since the previous sample
+    a NavMeshAgent on its NavMesh), else how far it moved since the previous sample
     over the time of the frames since (1/30 s each, a wait's and a scene load's among them: the play's clock holds
     then, the game runs on). One with such a velocity source at rest reads 0 on its first sample; one without has no
-    value the first time it is seen;
+    value the first time it is seen. A CharacterController's speed is how far it moved too (probe 1.8.0): the
+    controller keeps its last `Move`'s velocity once the game stops calling `Move`, so a character standing still
+    reads 0; that velocity is read only on its first sample;
   - `spin` (deg/s): how fast the object turns, the fastest of its parts (as `extent_*` counts them, drawn or not; none:
     its own transform), each read as a component's `spin` (section 2.5). **Its threshold is calibrated or relative to
     the start, never a literal value**;
