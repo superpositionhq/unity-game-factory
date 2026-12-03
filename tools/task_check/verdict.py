@@ -29,6 +29,10 @@ A task is VALID when
   nothing to measure in a start that ran is;
 - a required check of weight 0 outside still_works that the start passes is a guard, not refused (it rewards
   nothing; a task may hold more guards than still_works' 32);
+- no required probe's threshold is relative to the start (calibrate, start_times, start_plus) while its start and
+  reference measures differ by at most FRAGILE of the larger: a correct build lands on either side of such a line by
+  noise (fragile_lines). A line part of the way from the start to the reference is otherwise fair with no number in
+  the instruction;
 - a no-op scores zero (owner, 2026-11-04): no check the start passes carries weight. The cloud's score is the weighted
   share of checks passed, so build, boot and still-works checks and anything else true of the start take `"weight": 0`.
 A required `package` check fails on every side (the Lab's grader has no package step for a Unity game, so it fails
@@ -51,6 +55,8 @@ JUDGES = ("judge", "code_judge")
 TASK_ERROR = "task error"  # a check's detail starts so when no version of the game can pass it (check.Grade.task_error)
 RETIRED = "retired"  # a retired check's detail starts so (check.Grade.check): it fails here as the Lab's grader fails it
 MARGIN = 0.25  # a calibrated threshold whose start measured nothing: the reference's value, this share toward the start
+FRAGILE = 0.001  # a start-relative line whose start and reference differ by at most this share of the larger is noise
+FRAGILE_LINE = "fragile line"  # a reason: such a probe (fragile_lines)
 FAILED = "the checker failed"  # a row's detail when the checker couldn't run its check (check.Grade.run)
 UNCALIBRATED = "uncalibrated"  # a probe row's detail when it has no threshold (check.Grade.probe_check)
 
@@ -161,6 +167,28 @@ def failures(reference, start):
             for c in (grade or {}).get("checks", []) if str(c["detail"]).startswith(FAILED)]
 
 
+
+def fragile_lines(task, reference, skip=()):
+    """A reason for each required probe whose threshold is relative to the start (calibrate, start_times, start_plus)
+    and whose start and reference measures differ by at most FRAGILE of the larger: the line sits inside the engine's
+    own noise, so a correct build can land on either side of it. A line part of the way from the start to the
+    reference is fair, with no number in the instruction, whenever the two sides stand clearly apart."""
+    measured = reference.get("probes") or {}
+    why = []
+    for _, c in tasks.checks(task):
+        if c["kind"] != "probe" or not c.get("required", True) or c["name"] in skip or tasks.relative(c) is None:
+            continue
+        found = measured.get(c["name"]) or {}
+        start, ref = found.get("start"), found.get("value")
+        if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in (start, ref)):
+            continue
+        if abs(ref - start) <= FRAGILE * max(abs(ref), abs(start), 1e-9):
+            why.append(f"{FRAGILE_LINE} in {c['name']}: the start measures {probes.fmt(start)} and the reference "
+                       f"{probes.fmt(ref)}, under {FRAGILE:.1%} apart, so the line between them is noise: measure "
+                       "something the change moves clearly, or state the number in the instruction")
+    return why
+
+
 def verdict(task, reference, start):
     """(valid, why, notes) from the reference's and the start's check rows ({"checks": [{name, kind, passed,
     detail}]}). `reference` None: a start-only check."""
@@ -206,6 +234,8 @@ def verdict(task, reference, start):
         if c["kind"] == "probe" and c["name"] not in named and str(c["detail"]).startswith(UNCALIBRATED):
             why.append(f"{c['name']} has no threshold: {str(c['detail'])[:160]}")
             named.add(c["name"])
+    if reference is not None:  # a start-relative line inside the engine's noise
+        why.extend(fragile_lines(task, reference, skip=named))
     earned, names = noop_score(task, start)
     told = (required - still) | ({build["name"]} if build is not None else set())  # those have their own reasons below
     if earned and set(names) - told:
