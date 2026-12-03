@@ -2169,6 +2169,12 @@ class Dataset(Base):
             'escape': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "text": "C:\\qa"}\n',
                        'actions.jsonl: 1 row(s) that are not a JSON object: line 2 a bad escape'),
             'cut': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "text": "cut', 'line 2 a cut row'),
+            'cut-mid': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "text": "cut\r\n' + base_a,
+                        'line 2 a cut row'),
+            'glued': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "text": "cut' + base_a,
+                      'line 2 a cut row'),
+            'notjson': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", oops}\n' + base_a,
+                        'line 2 not JSON'),
             'utf8': (base_m, base_a.encode() + b'{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "t": "\xff"}\n',
                      'line 2 not UTF-8'),
             'untimed': (base_m + '{"session_id": "session_01", "role": "user", "text": "x"}\n', base_a,
@@ -2207,7 +2213,8 @@ class Dataset(Base):
         content = 'Assets/'
         for case, rel, want in (('vendor', content + 'Art/SyntyPolygonCity/road.png', 'name Synty'),
                                 ('licence', content + 'Fonts/Barlow-OFL.txt', '(licence files) no asset of assets.manifest.json covers'),
-                                ('freesound', content + 'Audio/fs_330601_beep.wav', '(Freesound) no asset')):
+                                ('freesound', content + 'Audio/fs_330601_beep.wav', '(Freesound) no asset'),
+                                ('pack', 'Assets/ThirdParty/Rivers/Models/boat.bin', 'UnityProject/Assets/ThirdParty/Rivers/ (1 files): a pack no asset of assets.manifest.json covers')):
             def mutate(m, ds, rel=rel):
                 rewrite(m, ds, 'UnityProject/' + rel, b'bytes')
             self.n = f'tp-{case}'
