@@ -5644,7 +5644,7 @@
         }
       ],
       "default": null,
-      "description": "(game grader 1.44.0) The buyer's rubric: items each naming the checks that give its level; the grade's\nscore is then the rubric's (docs/planning/2026-12-03_game-task-rubric/spec.md).",
+      "description": "(game grader 1.45.0) The buyer's rubric: items each naming the checks that give its level; the grade's\nscore is then the rubric's (docs/planning/2026-12-03_game-task-rubric/spec.md).",
       "title": "Rubric"
     },
     "seed": {

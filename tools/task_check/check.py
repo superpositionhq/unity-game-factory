@@ -570,7 +570,7 @@ class Grade:
         return side.played.get(f"play_{play['name']}")
 
     def gate_evidence(self, check, play):
-        """What a gate check's row keeps (the Lab's game grader 1.44.0, its plays.gate_record): the play, the inputs it
+        """What a gate check's row keeps (the Lab's game grader 1.45.0, its plays.gate_record): the play, the inputs it
         staged that didn't land, what the probe said of each, what the check expected, and whether the reference's play
         landed them (True when a reference was played here, else None)."""
         found = self.played(self.side, play)
