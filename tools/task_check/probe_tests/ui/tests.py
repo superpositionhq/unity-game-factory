@@ -735,7 +735,9 @@ PLAYS = {
     "clicks_old": {"check": clicks_for("old")},
     "clicks_none": {"check": clicks_for("none")},
     "text_clicks": {"check": text_clicks},
-    "text_taps": {"check": text_taps},
+    "text_taps": {"check": text_taps, "errors": [
+        r"^inputs: the tap at 1\.50 s missed: 'Continue' is shown in more than one place$",
+        r"^inputs: the tap at 2\.00 s missed: no visible widget matches 'Nothing reads this'$"]},
     "events": {"check": events},
     "keys": {"check": keys},
     "keys_none": {"check": keys_none},
