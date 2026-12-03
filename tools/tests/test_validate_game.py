@@ -45,6 +45,15 @@ def write(repo, rel, data):
         f.write(data if isinstance(data, bytes) else data.encode('utf-8'))
 
 
+def rewrite(m, ds, rel, data):
+    """A dataset file written again (or added), with its files[] entry and the totals to match."""
+    write(ds, rel, data)
+    raw = read(os.path.join(ds, rel), 'rb')
+    m['files'] = [f for f in m['files'] if f['path'] != rel] + [
+        {'path': rel, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}]
+    m['totals'] = {'files': len(m['files']), 'bytes': sum(f['bytes'] for f in m['files'])}
+
+
 def guid(rel):
     return hashlib.md5(rel.encode()).hexdigest()
 
@@ -124,6 +133,9 @@ def make_game(repo):
     for rel in ('ProjectSettings/EditorSettings.asset', 'Scripts/unity.ps1', 'Docs/ThirdPartyNotices.md',
                 'Packages/manifest.json', 'Assets/Editor/Steps/README.md'):
         write(repo, rel, read(os.path.join(TEMPLATE, rel)).replace('__PROJECT__', 'KilnRun'))
+    # the game's one third-party asset (assets.manifest.json's Crates), credited
+    write(repo, 'Docs/ThirdPartyNotices.md', read(os.path.join(repo, 'Docs/ThirdPartyNotices.md'))
+          + '\n## Crates\n\nCrates by Kenney (https://kenney.nl/assets), CC0 1.0.\n')
     meta(repo, 'Assets/Editor/Steps/README.md')
     write(repo, 'ProjectSettings/ProjectVersion.txt', 'm_EditorVersion: 6000.3.26f1\nm_EditorVersionWithRevision: 6000.3.26f1 (x)\n')
     write(repo, 'ProjectSettings/ProjectSettings.asset', YAML.format('x') + '  companyName: Kiln Run\n  productName: Kiln Run\n')
@@ -2144,6 +2156,64 @@ class Dataset(Base):
             rep = vg.Report()
             vg.check_dataset(rep, self.make_zip(unlisted), 'dataset')
             self.assertEqual(errors(rep), [f'$.history.sessions: missing "{name}"'])
+
+    def test_session_rows_are_read_and_paired(self):
+        """Every row of both session files is a JSON object in UTF-8 with its session_id and a time; the same sessions
+        are in both files; a session's tool calls fall within an hour of its prompts and replies. All errors."""
+        msg = lambda t, sid='session_01': json.dumps({'time': t, 'session_id': sid, 'role': 'assistant', 'text': 'Done.'}) + '\n'
+        act = lambda t, sid='session_01': json.dumps({'time': t, 'session_id': sid, 'event': 'PostToolUse'}) + '\n'
+        base_m = msg('2026-11-10T10:00:00Z')
+        base_a = act('2026-11-10T10:00:05Z')
+        cases = {
+            'nul': (base_m, base_a.encode() + b'\x00\x00\x00\n', 'actions.jsonl: 1 row(s) that are not a JSON object: line 2 NUL bytes'),
+            'escape': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "text": "C:\\qa"}\n',
+                       'actions.jsonl: 1 row(s) that are not a JSON object: line 2 a bad escape'),
+            'cut': (base_m, base_a + '{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "text": "cut', 'line 2 a cut row'),
+            'utf8': (base_m, base_a.encode() + b'{"time": "2026-11-10T10:00:06Z", "session_id": "session_01", "t": "\xff"}\n',
+                     'line 2 not UTF-8'),
+            'untimed': (base_m + '{"session_id": "session_01", "role": "user", "text": "x"}\n', base_a,
+                        'messages.jsonl: 1 row(s) without a session_id and a time that parses: line 2 no time'),
+            'unpaired': (base_m, base_a + act('2026-11-10T10:10:00Z', 'session_02'), 'session session_02: 1 tool call(s)'),
+            'span': (base_m, base_a + act('2026-11-10T11:00:06Z'), 'session session_01: tool calls'),
+        }
+        for case, (messages, actions, want) in cases.items():
+            def mutate(m, ds):
+                rewrite(m, ds, 'History/sessions/messages.jsonl', messages)
+                rewrite(m, ds, 'History/sessions/actions.jsonl', actions)
+            self.n = f'rows-{case}'
+            rep = vg.Report()
+            vg.check_dataset(rep, self.make_zip(mutate), 'dataset')
+            self.assertTrue(any(want in e for e in errors(rep)), (case, errors(rep)))
+        def fine(m, ds):   # rows out of order, an offset, a redacted empty summary, a call within the hour
+            rewrite(m, ds, 'History/sessions/messages.jsonl', base_m + msg('2026-11-10T12:30:00+02:00') + msg('2026-11-10T09:30:00Z')
+                    + json.dumps({'time': '2026-11-10T10:00:01Z', 'session_id': 'session_01', 'role': 'thinking', 'text': '',
+                                  'redacted': True}) + '\n')
+            rewrite(m, ds, 'History/sessions/actions.jsonl', base_a + act('2026-11-10T11:29:00Z') + act('2026-11-10T08:31:00Z'))
+        self.n = 'rows-fine'
+        rep = vg.Report()
+        vg.check_dataset(rep, self.make_zip(fine), 'dataset')
+        self.assertFalse([e for e in errors(rep) if 'session' in e or 'row(s)' in e], errors(rep))
+
+    def test_third_party_files_listed_and_credited(self):
+        """Every third-party asset named in ThirdPartyNotices.md, every vendor a path names credited there, and every
+        third party's file (a file naming a vendor, a licence file) covered by an asset of assets.manifest.json."""
+        notices = 'UnityProject/Docs/ThirdPartyNotices.md'
+        def uncredited(m, ds):
+            rewrite(m, ds, notices, '# Third-party notices\n\nNothing yet.\n')
+        self.n = 'tp-notices'
+        rep = vg.Report()
+        vg.check_dataset(rep, self.make_zip(uncredited), 'dataset')
+        self.assertTrue(any('does not name 1 third-party asset(s)' in e for e in errors(rep)), errors(rep))
+        content = 'Assets/'
+        for case, rel, want in (('vendor', content + 'Art/SyntyPolygonCity/road.png', 'name Synty'),
+                                ('licence', content + 'Fonts/Barlow-OFL.txt', '(licence files) no asset of assets.manifest.json covers'),
+                                ('freesound', content + 'Audio/fs_330601_beep.wav', '(Freesound) no asset')):
+            def mutate(m, ds, rel=rel):
+                rewrite(m, ds, 'UnityProject/' + rel, b'bytes')
+            self.n = f'tp-{case}'
+            rep = vg.Report()
+            vg.check_dataset(rep, self.make_zip(mutate), 'dataset')
+            self.assertTrue(any(want in e for e in errors(rep)), (case, errors(rep)))
 
     def test_cli_with_zip(self):
         self.make_zip()

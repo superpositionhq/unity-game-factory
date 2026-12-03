@@ -518,6 +518,19 @@ class Products(unittest.TestCase):
             self.assertIn(f'error: no {os.path.join(rec, name)}: a game is rejected without its creation sessions', r.stdout)
             os.rename(os.path.join(rec, name + '.away'), os.path.join(rec, name))
 
+    def test_a_session_row_that_cannot_be_read_refuses(self):
+        """A row with bytes that are not UTF-8, or NUL bytes, is kept as it is (never replaced), so the delivery's
+        check names it and nothing is zipped."""
+        rec = os.path.join(self.inp['root'], '.recording', SLUG)
+        with open(os.path.join(rec, 'actions.jsonl'), 'rb') as f:
+            first = f.readline()
+        with open(os.path.join(rec, 'actions.jsonl'), 'ab') as f:
+            f.write(first.replace(b'"tool_use_id": "t1"', b'"tool_use_id": "t1", "note": "\xff"') + b'\x00\x00' + first)
+        r = run(self.inp, '--no-repo-dataset')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn('not UTF-8', r.stdout)
+        self.assertIn('NUL bytes', r.stdout)
+
     def test_a_game_whose_sessions_are_all_left_out_refuses(self):
         r = run(self.inp, '--exclude-sessions', ','.join((S1, S2, S3)))
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)

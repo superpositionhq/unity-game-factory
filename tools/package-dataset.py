@@ -849,7 +849,9 @@ def session_logs(recording, until, exclude, dest, stats):
             stats[name] = None
             continue
         kept, total, out = 0, 0, None   # written row by row: a row holds a tool call's whole output, up to 1 MB
-        with open(src, encoding='utf-8', errors='replace', newline='') as f:
+        # bytes that are not UTF-8 are kept as they are, never replaced: the delivery's check then names the row that
+        # cannot be read, and the package is refused, as the Lab refuses it
+        with open(src, encoding='utf-8', errors='surrogateescape', newline='') as f:
             for line in f:
                 line = line.rstrip('\r\n')
                 if not line.strip():
@@ -869,7 +871,7 @@ def session_logs(recording, until, exclude, dest, stats):
                 if out is None:
                     os.makedirs(lp(dest), exist_ok=True)
                     out = open(lp(os.path.join(dest, name)), 'wb')
-                out.write((line[:sm.start(1)] + label + line[sm.end(1):] + '\n').encode('utf-8'))   # the row's own session_id (its first)
+                out.write((line[:sm.start(1)] + label + line[sm.end(1):] + '\n').encode('utf-8', 'surrogateescape'))   # the row's own session_id (its first)
                 kept += 1
         if out is not None:
             out.close()
