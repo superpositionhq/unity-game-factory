@@ -234,8 +234,9 @@ files, so `session_id` and `time` tie a reply to its tool calls; the text is scr
 the delivery. `manifest.json` counts the rows (`history.sessions`: `messages` and `actions`, each with `file` and
 `rows`). Both files are required, each with at least one row, and read strictly: every row is one JSON object in UTF-8
 with its `session_id` and a `time` that parses (a row with NUL bytes, a bad escape or cut short is an error; the order
-of the rows is not checked), the same sessions are in both files, and each session's tool calls fall within an hour of
-its first prompt and its last reply. A game that breaks any of this is rejected (the packager refuses it and the
+of the rows is not checked), the same sessions are in both files, each session's tool calls fall within an hour of
+its first prompt and its last reply, and no session goes over an hour without a tool call while commits are made
+between its prompts and replies (2026-12-03). A game that breaks any of this is rejected (the packager refuses it and the
 validator reports an error); what else is wrong inside a row is a warning. The `user.direction` rows of
 `workflow.jsonl` stay as they are.
 
