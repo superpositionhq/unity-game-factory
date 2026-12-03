@@ -624,8 +624,9 @@ cases before any agent gets the task, and a task that fails either is void)_
 **Every check is run before the task is handed in, on both builds, and you read what it measured**, not only the
 verdict (`.task-checks\<task>\`: the result's `probes` values, each play's `probe.json` and `probe.log`): it fails at
 the start and passes on the reference for the reason its `describe` gives; the play's inputs landed (no row in
-`inputs_missed`, the click found its button, the teleport its object: a probe of a play whose input missed fails
-whatever it measured; only an `optional` click may find nothing); the probe matched something (rows, on both sides
+`inputs_missed`, the click found its button, the teleport its object: the first probe of a play whose input missed
+fails whatever it measured, and the play's later checks are skipped (as the Lab's grader does), so put the check
+that proves the play reached its state first; only an `optional` click may find nothing); the probe matched something (rows, on both sides
 or at least on the side where the thing exists, not an empty selection that happens to compare right: below, "A
 probe reads something"); the moment it reads falls inside its window on both sides with room to spare; a judge's
 frames show the moment asked about. A check added or changed after the last run is unchecked until it runs again. A
@@ -789,7 +790,7 @@ Fix what you find in the task before it is packed:
   required visual judge on named frames across the contact. Names come from the start commit; `set` and `where` only
   on members the task does not ask to change. Where the nearest thing a player can shove is not surely the target,
   the ask is listed as not testable. A stage nothing took (a pin no object matches, a damage with no target) is a
-  missed input: every probe of that play fails, so read the reference's `inputs_missed` and `probe.log` until the
+  missed input: the play's first probe fails and its others are skipped, so read the reference's `inputs_missed` and `probe.log` until the
   stages land. Never use an input or measure that docs/task-probes.md doesn't list.
 - **Hints, never answers.** An instruction may hint, in the ticket's own words, at what a player
   must see, hear or meet, or what must exist in the world, and may say that hits go through the game's damage
