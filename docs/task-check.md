@@ -642,3 +642,11 @@ code 2: nothing ran). Pass a `--scratch` of at most 68 characters on the repo's 
 **`task check: only N GB free on C: (floor 50 GB; UGF_MIN_FREE_GB / min_free_gb). ...`** (exit code 1). The scratch
 copies' drive is below the machine's floor ("Requirements"): the run didn't start, or stopped after the tasks it had
 finished. Free space on that drive, or pass `--scratch` on a drive with room (its LFS files are then copies).
+
+## The rubric and a gate's evidence
+
+A task with a `rubric` (the write-tasks skill) is checked against its rules by validate-game, and the task check's
+result for each side carries `rubric`: its score and each item's level, as the Lab sums it (tools/task_rubric.py). A
+check skipped by the gate rule reads `"state": "not_run"` and `"skipped_by"` naming the gate; the gate check's row keeps
+`gate`: the play, the inputs it staged that didn't land, what the probe said of each, what the check expected, and
+whether the reference's play landed them.

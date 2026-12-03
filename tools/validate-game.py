@@ -20,6 +20,9 @@ Standard library only (Python 3.10+).
 """
 import argparse, datetime, io, json, os, re, shutil, subprocess, sys, zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import task_rubric  # noqa: E402  (tools/task_rubric.py, beside this file)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
@@ -1150,7 +1153,7 @@ def check_mobile(rep, repo, files):
 
 
 TASK_NAME = re.compile(r'^[a-z0-9][a-z0-9-]{1,62}\Z')
-GRADER_KEYS = ('milestones',)          # the grader's half of a task, with seed.reference
+GRADER_KEYS = ('milestones', 'rubric')  # the grader's half of a task, with seed.reference
 
 
 # A play's command line (play_args, a task play's args): the player's own arguments, never the checker's
@@ -2048,6 +2051,10 @@ def check_task(rep, a, label, t, game, has_commit):
         return False
     for e in task_semantic_errors(t)[:5]:
         rep.error(a, f'{label}: {e}')
+    for e in task_rubric.errors(t)[:5]:  # the buyer's rubric, as the Lab's game grader 1.44.0 holds it
+        rep.error(a, f'{label}: {e}')
+    for w in task_rubric.warnings(t):
+        rep.warn(a, f'{label}: {w}')
     for w in task_warnings(t)[:5]:
         rep.warn(a, f'{label}: {w}')
     gated = [c for m in t.get('milestones') or [] if isinstance(m, dict) for c in m.get('checks') or []
