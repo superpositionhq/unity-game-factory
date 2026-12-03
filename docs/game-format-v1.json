@@ -51,7 +51,7 @@
       },
       {
         "pattern": "^assets\\.manifest\\.json$",
-        "what": "every external asset; matches docs/schemas/assets-manifest.schema.json, every listed file committed"
+        "what": "every external asset; matches docs/schemas/assets-manifest.schema.json, every listed file committed; every third party's file on disk listed (a pack folder, a file whose path names an asset vendor, a licence file); every third-party asset named in Docs/ThirdPartyNotices.md, and every vendor a file's path names credited there"
       },
       {
         "pattern": "^Docs/ThirdPartyNotices\\.md$",
@@ -250,7 +250,7 @@
       "the bundle holds every commit (history.commits); git.log lists the same commits",
       "every Git LFS pointer in every commit has its object under History/lfs/objects/<aa>/<bb>/<sha256>, and each object's sha256 equals its name (history.lfs_objects / lfs_bytes count them)",
       "author and committer of every commit are dev_NN; commit messages carry no banned names (the repo's patterns; the packager's rescan also covers every text blob)",
-      "History/sessions/ (required): messages.jsonl (every prompt the person typed and every reply the model wrote: time, session_id, role user | assistant, text) and actions.jsonl (every tool call: time, session_id, event), one JSON object per line, rows up to the release commit, each session named session_NN in both files; manifest.history.sessions counts their rows ({messages, actions}, each {file, rows}); a missing or empty file is an error, anything wrong inside a row a warning",
+      "History/sessions/ (required): messages.jsonl (every prompt the person typed and every reply the model wrote: time, session_id, role user | assistant, text) and actions.jsonl (every tool call: time, session_id, event), one JSON object per line, rows up to the release commit, each session named session_NN in both files; manifest.history.sessions counts their rows ({messages, actions}, each {file, rows}); both files are required, each with at least one row, every row one JSON object in UTF-8 with its session_id and a time that parses (no NUL bytes, no bad escape, no cut row; the order of the rows is not checked), and the two files' sessions paired: the same session ids in both, each session's tool calls no more than an hour before its first message or after its last; anything else is an error; what else is wrong inside a row is a warning",
       "repo-dataset: no History/, manifest.history null"
     ],
     "brief": [

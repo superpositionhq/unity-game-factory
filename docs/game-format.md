@@ -154,6 +154,12 @@ Every asset needs an https `url` (its listing or source page), except one made i
 studio's own earlier project): that one has `"origin": "studio"` and a short `description` (what it is, where it comes
 from inside the studio) instead of a url.
 
+Every third party's file is listed under its asset, and credited (2026-12-02): every file that came from outside is
+covered by an asset's `files` (a pack folder, a file whose name or folder names an asset vendor, a licence file such
+as a font's `OFL.txt` included), `Docs/ThirdPartyNotices.md` names every third-party asset by its `name`, and it
+credits every vendor a file's path names (the asset vendors `tools/validate-game.py` lists in `VENDORS`). A game that
+misses one is rejected.
+
 `files` are repo paths under `Assets/`, `Packages/` or `RawAssets/`; one ending in `/` stands for every file under it.
 Each must be committed (repo check) and be inside `UnityProject/` of `Dataset.zip` (dataset check). Registry packages
 (`com.unity.*` in `Packages/manifest.json`) and content made by the game's own code or editor steps are not listed.
@@ -226,8 +232,11 @@ text the agent tool put into a turn itself. A game recorded before 2026-11-12 ha
 dataset and those named with `--exclude-sessions` are left out; each session is named `session_NN`, the same in both
 files, so `session_id` and `time` tie a reply to its tool calls; the text is scrubbed like every other text file of
 the delivery. `manifest.json` counts the rows (`history.sessions`: `messages` and `actions`, each with `file` and
-`rows`). Both files are required, each with at least one row: a game without either, or with either empty, is
-rejected (the packager refuses it and the validator reports an error); what is wrong inside a row is a warning. The `user.direction` rows of
+`rows`). Both files are required, each with at least one row, and read strictly: every row is one JSON object in UTF-8
+with its `session_id` and a `time` that parses (a row with NUL bytes, a bad escape or cut short is an error; the order
+of the rows is not checked), the same sessions are in both files, and each session's tool calls fall within an hour of
+its first prompt and its last reply. A game that breaks any of this is rejected (the packager refuses it and the
+validator reports an error); what else is wrong inside a row is a warning. The `user.direction` rows of
 `workflow.jsonl` stay as they are.
 
 **Tasks.** A game is complete when its repo's orphan `tasks` branch has `Tasks/`: tasks an agent can be given on
