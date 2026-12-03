@@ -129,13 +129,20 @@ def retired_detail(check):
     return f"{RETIRED}: an {check['kind']} check: the Lab's grader has no such check kind, so it fails every run"
 
 
+def gate_skipped(play, gate):
+    """A row's detail when the gate rule skips it (check.Grade.gate_miss; the Lab's game grader 1.42.0)."""
+    return f"skipped: task play {play}'s input did not land, failed at its gate check {gate}; no other check of the " \
+           "play is graded"
+
+
 def noop_score(task, start, judged=()):
     """(score, names): what doing nothing earns, as the Lab scores it: the weighted share of every check (judges
     too) of the checks the start passes, and the passed checks that carry weight. The start's rows give the
     deterministic checks (its probes, log_absent, file_exists and package; build and boot carry weight 0 by the
     validator); `judged` names the judges the writer's scores pass on the start (judges.noop_passes). A code_judge
     never passes a no-op (the Lab's code judge fails a run that changed no file)."""
-    weights = {c["name"]: c["weight"] for _, c in tasks.checks(task)}
+    skipped = {c["name"] for c in start["checks"] if str(c["detail"]).startswith("skipped: task play ")}  # gate rule
+    weights = {c["name"]: c["weight"] for _, c in tasks.checks(task) if c["name"] not in skipped}
     total = sum(weights.values())
     names = [c["name"] for c in start["checks"]
              if c["name"] in weights and c["passed"] and weights[c["name"]] > 0 and c["kind"] not in JUDGES

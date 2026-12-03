@@ -78,6 +78,7 @@ def own_play(play, project):
 
 JUDGES = ("judge", "code_judge")
 NOT_JUDGED = "not asked: a judge decides on the writer's scores of its saved shots (judge-shots), never here"
+MISSED = "the play's input did not land"  # landing's words for a miss that is the graded side's (gate_miss)
 TASK_ERROR = verdict.TASK_ERROR  # a check's detail starts so when no version of the game can pass it (Grade.task_error)
 NO_PACKAGE = "not packaged: the Lab's grader has no package step for a Unity game, so a package check fails every run"
 SKIP = {"Library", "Temp", "Obj", "Logs", "Build", "Builds", "UserSettings", ".git", ".vs"}  # left out of file_exists
@@ -566,6 +567,21 @@ class Grade:
             return None
         return side.played.get(f"play_{play['name']}")
 
+    def gate_miss(self, check):
+        """(play name, why) when probe `check`'s task play missed an input on the graded side and the miss is that
+        side's (landing: the reference's play landed it), else None. The gate rule, as the Lab's game grader 1.42.0 has
+        it (its plays.gate_miss): the first check of such a play fails for the miss, and every later check of the play
+        is skipped, left out of the score (verdict.noop_score), never a fail of its own."""
+        if check["kind"] != "probe" or not isinstance(check.get("play"), dict):
+            return None
+        try:
+            landed = self.landing(check["play"])
+        except (OSError, RuntimeError, ValueError):
+            return None
+        if landed and landed[0] is None and landed[1].startswith(MISSED):
+            return check["play"]["name"], landed[1]
+        return None
+
     def landing(self, play):
         """None when task play `play`'s inputs all landed in the graded side's play (or it can't say, or `play` is look,
         drive or editor); else (why it is the task's error, or None; the check's detail when it isn't)."""
@@ -576,7 +592,7 @@ class Grade:
         broken = self.reference_unlanded(play)
         if broken:
             return broken, None
-        return None, f"the play's input did not land: {probes.missed_text(rows)}"
+        return None, f"{MISSED}: {probes.missed_text(rows)}"
 
     def reference_unlanded(self, play):
         """Why task play `play` can't be driven even on the task's own fix (an input of the reference's play of it
@@ -638,11 +654,13 @@ class Grade:
     def run(self):
         """{"checks": [{name, kind, passed, required, detail, group}], "probes": {name: {value, threshold, start,
         fix}}}."""
-        rows, passed = [], {}
+        rows, passed, gates = [], {}, {}
         for group, check in tasks.checks(self.task):
             missing = [n for n in check["needs"] if not passed.get(n)]
             if missing:
                 ok, detail = False, f"not run: needs {missing[0]}"
+            elif (miss := self.gate_miss(check)) and miss[0] in gates:
+                ok, detail = False, verdict.gate_skipped(miss[0], gates[miss[0]])
             else:
                 try:
                     ok, detail = self.check(check)
@@ -652,6 +670,10 @@ class Grade:
                     raise  # the machine can't run Unity (its limiter, the licence): no verdict on the game
                 except (OSError, RuntimeError, ValueError) as exc:
                     ok, detail = False, f"the checker failed ({type(exc).__name__}: {str(exc)[:200]})"
+                miss = miss or self.gate_miss(check)  # (landing reads a play once it is played)
+                if miss:  # the play's gate (the Lab's game grader 1.42.0)
+                    gates[miss[0]] = check["name"]
+                    ok, detail = False, detail if not ok else f"task play {miss[0]}: {miss[1]}"
             passed[check["name"]] = bool(ok)
             rows.append({"name": check["name"], "kind": check["kind"], "passed": bool(ok),
                          "required": check["required"], "weight": check["weight"], "detail": str(detail)[:700],

@@ -71,6 +71,18 @@ class Landing(unittest.TestCase):
         self.assertEqual(start["checks"][0]["detail"], "The hero stands on the ground. | the play's input did not land: "
                                                        "click Continue at 1 s (no visible button takes it)")
 
+    def test_a_miss_fails_the_plays_first_check_and_skips_its_others(self):
+        """The gate rule (the Lab's game grader 1.42.0): one input that didn't land is one failed check; the play's
+        later checks are skipped and out of the no-op's score."""
+        task = task_with(probe("first", play=DOOR, expect={"op": ">=", "value": 0}),
+                         probe("second", play=DOOR, expect={"op": ">=", "value": 0}))
+        ref, start = graded(task, [MISS], [], start_y=5)
+        first, second = start["checks"]
+        self.assertIn("the play's input did not land: click Continue at 1 s", first["detail"])
+        self.assertEqual((second["passed"], second["detail"]), (False, verdict.gate_skipped("open_door", "first")))
+        self.assertTrue(all(r["passed"] for r in ref["checks"]))
+        self.assertEqual(verdict.noop_score(task, start)[0], 0.0)
+
     def test_a_missed_input_on_the_reference_is_the_tasks_error(self):
         task = task_with(probe(play=DOOR, expect={"op": ">=", "value": 0}))
         ref, start = graded(task, [], [MISS])
