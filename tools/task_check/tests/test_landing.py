@@ -80,6 +80,9 @@ class Landing(unittest.TestCase):
         first, second = start["checks"]
         self.assertIn("the play's input did not land: click Continue at 1 s", first["detail"])
         self.assertEqual((second["passed"], second["detail"]), (False, verdict.gate_skipped("open_door", "first")))
+        self.assertEqual((second["state"], second["skipped_by"]), ("not_run", "first"))
+        self.assertEqual((first["gate"]["play"], first["gate"]["missed"]), ("open_door", [MISS]))
+        self.assertTrue(first["gate"]["reference_landed"])
         self.assertTrue(all(r["passed"] for r in ref["checks"]))
         self.assertEqual(verdict.noop_score(task, start)[0], 0.0)
 
