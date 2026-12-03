@@ -508,6 +508,29 @@ def text_clicks(t, play):
         t.ok(f"probe.log: clicking text \"{text}\"", f'clicking text "{text}" at (' in log)
 
 
+def text_taps(t, play):
+    """A tap by a word no widget or button has, made on its text as shown (probe 1.8.0), as a click's is: the finger on
+    the one place that reads it, so the object under it with pointer handlers and no Selectable takes a player's tap; a
+    text shown in two places is a miss naming both, and a text nothing reads is the plain miss."""
+    end = 2.5
+    for name, what in (("PlayLabel", "a legacy Text alone"), ("ShopRow", "texts side by side on one line, read joined")):
+        t.eq(f"tap on {what}: {name} gets pointer down, up and click once",
+             [get(play, "counts", end, name, "prop:UiClickCount." + f) for f in ("downs", "ups", "clicks")], [1, 1, 1])
+    t.eq("a text shown in two places: neither tapped",
+         [get(play, "counts", end, name, "prop:UiClickCount.downs") for name in ("TwiceA", "TwiceB")], [0, 0])
+    why = {m.get("target"): m.get("why") for m in play.probe.get("inputs_missed") or [] if m.get("kind") == "tap"}
+    t.eq("inputs_missed: the text shown twice and the text nothing reads, nothing else", sorted(why),
+         ["Continue", "Nothing reads this"])
+    t.ok("inputs_missed: a text shown twice names both places",
+         str(why.get("Continue")).startswith("no visible widget matches it, and its text is shown in 2 places, not one: "
+                                             '"Continue" at ') and str(why.get("Continue")).count('"Continue" at') == 2,
+         why.get("Continue"))
+    t.eq("inputs_missed: no text reads it", why.get("Nothing reads this"), "no visible widget matches it")
+    log = play.probe_log
+    for text in ("Play now", "1 BUY RANK 300 PT"):
+        t.ok(f"probe.log: finger 0 goes down on text \"{text}\"", f'finger 0 goes down on text "{text}"' in log)
+
+
 def events(t, play):
     """Shots that wait for their event (`when`, read by the probe every frame from the shot's time: a widget's visible,
     a widgets count, an objects prop:, a ui text; the HudDriver's frame k is play time k / 30), and measures whose
@@ -712,6 +735,7 @@ PLAYS = {
     "clicks_old": {"check": clicks_for("old")},
     "clicks_none": {"check": clicks_for("none")},
     "text_clicks": {"check": text_clicks},
+    "text_taps": {"check": text_taps},
     "events": {"check": events},
     "keys": {"check": keys},
     "keys_none": {"check": keys_none},

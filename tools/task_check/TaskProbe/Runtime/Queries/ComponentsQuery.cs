@@ -170,8 +170,8 @@ namespace TaskProbe
                     case "speed":
                         if (!speedRead)
                         {
-                            var own = ObjectRead.OwnVelocity(go, out var ownV);
-                            speed = places.Speed(c.GetInstanceID(), c.transform.position, own, ownV, out _);
+                            var own = ObjectRead.OwnVelocity(go, out var ownV, out var lastMove);
+                            speed = places.Speed(c.GetInstanceID(), c.transform.position, own, ownV, lastMove, out _);
                             speedRead = true;
                         }
                         v = speed;
