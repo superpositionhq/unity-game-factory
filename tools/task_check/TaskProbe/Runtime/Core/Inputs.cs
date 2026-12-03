@@ -584,12 +584,16 @@ namespace TaskProbe
 
         /// <summary>Where a spot is on the screen, in pixels from the bottom left: a viewport point [fx, fy] (fractions,
         /// y down from the top), or {"widget": name}: the centre of the first visible widget of that name (a wildcard)
-        /// or type, whatever its kind, as it is laid out now, else the first button that reads so (UiScan.Caption).
-        /// False for a widget that isn't on screen. `target`: the widget's object or element (null for a point).</summary>
-        static bool Spot(object spot, out Vector2 at, out string named, out object target)
+        /// or type, whatever its kind, as it is laid out now, else the first button that reads so (UiScan.Caption),
+        /// else the one place on screen whose text reads so, whatever shows it, as a click's text is found (probe 1.8.0,
+        /// UiScan.ByShownText: a game's own touch buttons, a text over an object with pointer handlers and no
+        /// Selectable). False for a widget that isn't on screen; `many`: why not when its text is shown in two places
+        /// or more. `target`: the widget's object or element (null for a point or a text).</summary>
+        static bool Spot(object spot, out Vector2 at, out string named, out object target, out string many)
         {
             at = default;
             target = null;
+            many = null;
             if (Json.TryNumbers(spot, 2, out var xy))
             {
                 var fx = Math.Min(Math.Max(xy[0], 0.0), 1.0);
@@ -618,6 +622,15 @@ namespace TaskProbe
                 named = captioned;
                 return true;
             }
+            // then the text a player reads, the finger at its centre (the game's own handlers take it from there)
+            var matches = UiScan.ByShownText(UiScan.Elements(), named, out var tx, out var ty, out var label);
+            if (matches == 1)
+            {
+                at = new Vector2((float)(tx * Screen.width), (float)((1.0 - ty) * Screen.height));
+                named = label;
+                return true;
+            }
+            if (matches > 1) many = $"no visible widget matches it, and its text is shown in {matches} places, not one: {label}";
             return false;
         }
 
@@ -640,8 +653,14 @@ namespace TaskProbe
             if (spots == null || spots.Count < (drag ? 2 : 1) || spots.Count > 16) { probe.Error($"inputs: the {t.Kind} {at} missed: it names no spots"); Miss(t.Kind, "spots", "it names no spots"); return; }
             foreach (var spot in spots)
             {
-                if (!Spot(spot, out var point, out var named, out var target))
+                if (!Spot(spot, out var point, out var named, out var target, out var many))
                 {
+                    if (many != null)
+                    {
+                        probe.Error($"inputs: the {t.Kind} {at} missed: '{named}' is shown in more than one place");
+                        Miss(t.Kind, named, many);
+                        return;
+                    }
                     if (!drag && !retry && spot is Dictionary<string, object> && UiScan.ScrollToWidget(named) is string scrolled)
                     {
                         // a player scrolls its own scroll area to it first; the tap lands once the layout has followed

@@ -4465,7 +4465,7 @@
     },
     "Tap": {
       "additionalProperties": false,
-      "description": "A finger put down at `tap` (a viewport point in fractions, y down from the top, or `{\"widget\": name}`: that\nwidget's centre) and lifted: the next frame, or after `hold` seconds (a long press, a button held). `finger`: which\nfinger (0-9, 0 unless said); taps and drags of different fingers may overlap in time (two thumbs). A tap whose\nwidget isn't on screen is a miss the play reports.",
+      "description": "A finger put down at `tap` (a viewport point in fractions, y down from the top, or `{\"widget\": name}`: that\nwidget's centre) and lifted: the next frame, or after `hold` seconds (a long press, a button held). `finger`: which\nfinger (0-9, 0 unless said); taps and drags of different fingers may overlap in time (two thumbs). A tap whose\nwidget isn't on screen is a miss the play reports. A widget no widget or button has by its name, type or caption\nis the one place on screen whose text reads it, as a click's text is found, whatever shows it (a game's own touch\nbuttons too); text shown in two places or more is a miss (probe 1.8.0).",
       "properties": {
         "finger": {
           "anyOf": [

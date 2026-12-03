@@ -251,9 +251,11 @@ The event is known to the play's sampling: a play of fast events samples every 0
     task-probes.md 2.4). `spread` counts each part by its bounds centre, and a skinned mesh whose bones carry two
     Rigidbodies or more (a ragdoll) by each body's place;
   - `speed`: the first velocity source the object has (`ObjectRead.OwnVelocity`: a non-kinematic Rigidbody's
-    `linearVelocity`, a Dynamic, simulated Rigidbody2D's, an enabled CharacterController's `velocity`, an enabled
-    NavMeshAgent's on its NavMesh), else its displacement since the query's previous sample over the game time between
-    them, a wait's frames counted (`Places`);
+    `linearVelocity`, a Dynamic, simulated Rigidbody2D's, an enabled NavMeshAgent's on its NavMesh), else its
+    displacement since the query's previous sample over the game time between them, a wait's frames counted
+    (`Places`). An enabled CharacterController's `velocity` is its last `Move`'s, kept once the game stops calling
+    `Move`, so (probe 1.8.0) a CharacterController's speed is its displacement too, its `velocity` read only on a
+    first sample, which has no previous place: a character that stopped reads 0;
   - `spin`: `Spins` follows each transform a sample read, frame by frame until the next sample (`Quaternion.Angle`
     between frames, summed), so a part turning many times a second still reads; a first sample has a non-kinematic
     Rigidbody's or a Dynamic Rigidbody2D's angular velocity, or no value;
@@ -748,7 +750,11 @@ control <path>`, `inputs: no device for <path>`), never a stop.
   "MoveStick"}, [0.2, 0.6]], "finger": 0, "over": 0.3, "hold": 2.0}` (the checker writes `finger`, 0 when unset;
   `hold` and `over` only when set); a spot is a point `[fx, fy]` or a widget by its name. `Inputs.StartTouch` resolves every spot when the finger goes down (a point: fractions of
   `Screen.width` and `Screen.height`, y down; a widget: the centre of the first visible widget with a laid-out rect
-  that `UiScan.Widgets` finds by that name, else by that type), queues `TouchPhase.Began` on the probe's virtual
+  that `UiScan.Widgets` finds by that name, else by that type, else the first button whose caption reads so
+  (`UiScan.CaptionSpot`), else, probe 1.8.0, the centre of the one place on screen whose text reads it as a click's
+  text is found (`UiScan.ByShownText`: a uGUI or TextMeshPro text, a UI Toolkit element's text, texts side by side on
+  one line, whatever object they are on, so a game's own touch buttons with pointer handlers and no Selectable are
+  tapped by what they read; text shown in two places or more is a miss whose `why` names them), queues `TouchPhase.Began` on the probe's virtual
   `Touchscreen` (`TaskProbeTouchscreen`, added at the play's start when the spec says `touch` or an input is a touch)
   and `Inputs.MoveTouches` sends the rest on every frame of the play's clock: `Moved` when the finger's place
   changed (its path covered evenly over `over`), `Ended` once `over` plus `hold` have passed, never in the frame it

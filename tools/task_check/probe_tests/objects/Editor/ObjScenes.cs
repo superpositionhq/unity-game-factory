@@ -588,6 +588,8 @@ namespace ProbeTests.Objects
             // a slider moved by its transform alone at 2 m/s, and a spinner (speed and spin across a wait)
             Prim(PrimitiveType.Cube, "Slider", new Vector3(10f, 0.5f, -20f), Vector3.one, plain, false).AddComponent<ObjSlider>();
             Prim(PrimitiveType.Cube, "Turner", new Vector3(20f, 0.5f, -20f), new Vector3(2f, 0.2f, 0.2f), plain, false).AddComponent<ObjSpinner>();
+            // a CharacterController moved 3 m/s along x until 2 s, then no Move: its speed once it stands is 0
+            Prim(PrimitiveType.Capsule, "Halter", new Vector3(40f, 1f, -20f), Vector3.one, plain, false).AddComponent<ObjMoveThenStop>();
             // a component of a type and nothing else: its object's class is that type
             new GameObject("OnlyCollider").AddComponent<BoxCollider>().transform.position = new Vector3(30f, 0.5f, -20f);
             // the scene's listener on an object of its own: the probe puts its AudioTap (a script) there, which is no

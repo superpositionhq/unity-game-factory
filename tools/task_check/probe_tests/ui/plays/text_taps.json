@@ -1,0 +1,50 @@
+{
+ "seconds": 3,
+ "shots": 1,
+ "every": 0.5,
+ "scene": "Assets/ProbeTests/ui/Made/TextClicks.unity",
+ "queries": [
+  {
+   "id": "counts",
+   "kind": "objects",
+   "select": {
+    "component": "UiClickCount"
+   },
+   "fields": [
+    "prop:UiClickCount.downs",
+    "prop:UiClickCount.ups",
+    "prop:UiClickCount.clicks"
+   ]
+  }
+ ],
+ "inputs": [
+  {
+   "t": 0.5,
+   "tap": {
+    "widget": "Play now"
+   },
+   "finger": 0
+  },
+  {
+   "t": 1.0,
+   "tap": {
+    "widget": "1 BUY RANK 300 PT"
+   },
+   "finger": 0
+  },
+  {
+   "t": 1.5,
+   "tap": {
+    "widget": "Continue"
+   },
+   "finger": 0
+  },
+  {
+   "t": 2.0,
+   "tap": {
+    "widget": "Nothing reads this"
+   },
+   "finger": 0
+  }
+ ]
+}

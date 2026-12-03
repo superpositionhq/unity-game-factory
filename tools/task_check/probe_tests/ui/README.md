@@ -104,6 +104,10 @@ from the package's own `TMP Essential Resources.unitypackage` into `Made/` (an i
 - `text_clicks` (TextClicks): a click no button takes is made on its text as shown (probe 1.7.0): the label alone and
   the row read joined ("1 BUY RANK 300 PT") each get one pointer down, up and click; the text in two places is a
   miss naming both and neither is clicked; a text nothing reads is the plain `no visible button matches it` miss.
+- `text_taps` (TextClicks): the same four as taps by `{"widget": ...}` (probe 1.8.0): a tap no widget or button
+  takes is made on its text as shown, as a click's is; the label alone and the row each get one pointer down, up and
+  click, the text in two places is a miss naming both, and a text nothing reads is the plain `no visible widget
+  matches it` miss.
 - `events` (Hud, sampled every 0.1 s): shots that wait for their event (`when`): a panel going away at 0.5 s (a
   widgets `visible`), a row's box leaving at 1 s (a widgets count), the frame counter at 45 (an objects `prop:`), the
   score's text reading 690 (a ui text, 2.3 s), one asked for after its event already came (taken at its own time, 3 s);

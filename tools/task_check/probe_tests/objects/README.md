@@ -50,7 +50,9 @@ checked on the same scene (their own tests are `probe_tests/world`). The checks 
   read is what its render shows: an `[HDR]` colour (URP Lit's emission) as the material holds it, a plain one made
   linear; that a property block's value is rendered (Unity makes a colour set on a block linear and hands a vector on
   as it is, and the block can't say which it holds: `ObjFacts`); sprites and lines as parts, the skinned
-  meshes' boxes in their root bone's frame, 2D bodies, the NavMeshAgent's speed, human bones by name only, the
+  meshes' boxes in their root bone's frame, 2D bodies, the NavMeshAgent's speed, a CharacterController's speed
+  once the game stopped calling Move (0, probe 1.8.0, though the controller keeps its last velocity), human bones
+  by name only, the
   ragdoll's spread, and that the queries changed nothing.
 - `wait` (ObjMore, a 2 s wait at 1 s): speed and spin over the sample after a wait divide by the game time that passed
   (the play's clock holds while the game runs on). Played once: how many frames a wait runs depends on real time, and

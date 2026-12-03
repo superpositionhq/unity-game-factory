@@ -132,10 +132,13 @@ namespace TaskProbe
 
         /// <summary>The velocity an object reports of itself: a non-kinematic Rigidbody's or a Dynamic Rigidbody2D's,
         /// else an enabled CharacterController's or NavMeshAgent's. False when it has none of them (its speed is then
-        /// how far it moved between samples).</summary>
-        public static bool OwnVelocity(GameObject go, out Vector3 v)
+        /// how far it moved between samples). `lastMove`: it is a CharacterController's, the velocity of the last Move
+        /// the game made, which it keeps once the game stops calling Move (probe 1.8.0): its speed is how far it moved
+        /// between samples too, that velocity only when there is no earlier sample.</summary>
+        public static bool OwnVelocity(GameObject go, out Vector3 v, out bool lastMove)
         {
             v = Vector3.zero;
+            lastMove = false;
 #if TASKPROBE_PHYSICS
             if (go.TryGetComponent<Rigidbody>(out var body) && !body.isKinematic) { v = body.linearVelocity; return true; }
 #endif
@@ -147,7 +150,7 @@ namespace TaskProbe
             }
 #endif
 #if TASKPROBE_PHYSICS
-            if (go.TryGetComponent<CharacterController>(out var cc) && cc.enabled) { v = cc.velocity; return true; }
+            if (go.TryGetComponent<CharacterController>(out var cc) && cc.enabled) { v = cc.velocity; lastMove = true; return true; }
 #endif
 #if TASKPROBE_AI
             if (go.TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent) && agent.enabled && agent.isOnNavMesh) { v = agent.velocity; return true; }
@@ -280,20 +283,21 @@ namespace TaskProbe
 
         public void Begin() => now.Clear();
 
-        /// <summary>The speed of one thing at `place`: its own velocity when it reports one that isn't zero, else how far
-        /// it moved since the previous sample over that time; with no own velocity and no previous place, null.
-        /// `velocity`: the vector used (facing_vs_velocity).</summary>
-        public double? Speed(int key, Vector3 place, bool hasOwn, Vector3 own, out Vector3 velocity)
+        /// <summary>The speed of one thing at `place`: its own velocity when it reports one that isn't zero and isn't a
+        /// last Move's (`lastMove`, ObjectRead.OwnVelocity), else how far it moved since the previous sample over that
+        /// time, else its own velocity (a last Move's with no previous sample, or zero); with no own velocity and no
+        /// previous place, null. `velocity`: the vector used (facing_vs_velocity).</summary>
+        public double? Speed(int key, Vector3 place, bool hasOwn, Vector3 own, bool lastMove, out Vector3 velocity)
         {
             now[key] = place;
             velocity = own;
-            if (hasOwn && own.sqrMagnitude > 1e-8f) return own.magnitude;
+            if (hasOwn && !lastMove && own.sqrMagnitude > 1e-8f) return own.magnitude;
             if (before.TryGetValue(key, out var was) && since > 0.0)
             {
                 velocity = (place - was) / (float)since;
                 return velocity.magnitude;
             }
-            return hasOwn ? 0.0 : (double?)null;
+            return hasOwn ? own.magnitude : (double?)null;
         }
 
         public void End()

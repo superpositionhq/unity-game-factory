@@ -128,7 +128,7 @@ def hero(t, play):
     t.near("forward:Visor.x at 0.5 s (sin 30)", field(play, q, 0.5, "Hero", "forward:Visor.x"), 0.5, 1e-4)
     t.near("forward:Visor.z at 0.5 s (cos 30)", field(play, q, 0.5, "Hero", "forward:Visor.z"), math.cos(math.radians(30)), 1e-4)
     t.near("W held 1 to 2 s at 4 m/s, seen a frame late: z at 2 s", field(play, q, 2.0, "Hero", "z"), 4.0, 1e-3)
-    t.near("speed while walking: the CharacterController's velocity", field(play, q, 2.0, "Hero", "speed"), 4.0, 1e-3)
+    t.near("speed while walking: how far the CharacterController moved between samples", field(play, q, 2.0, "Hero", "speed"), 4.0, 1e-3)
     t.near("facing_vs_velocity while walking forward", field(play, q, 2.0, "Hero", "facing_vs_velocity"), 0.0, 1e-3)
     t.near("blocked by LampSwitch: z at 4 s (its face at 9.5, the capsule's radius 0.5, skin 0.08)",
            field(play, q, 4.0, "Hero", "z"), 8.92, 0.005)
@@ -582,6 +582,11 @@ def more(t, play):
     t.eq("class of the humanoid", classes.get("Human"), "Animator")
     t.eq("class of the ragdoll", classes.get("Ragdoll"), "SkinnedMeshRenderer")
     t.near("speed of an object moved by its transform alone", field(play, "m_slider", 2.0, "Slider", "speed"), 2.0, 1e-3)
+    # probe 1.8.0: a CharacterController's speed is how far it moved between samples, so its last Move's velocity,
+    # which it keeps once the game stops calling Move, never reads as moving
+    t.near("a CharacterController moving: how far it moved between samples", field(play, "m_halter", 1.5, "Halter", "speed"), 3.0, 0.01)
+    for at in (3.0, 5.5):
+        t.eq(f"a CharacterController the game stopped moving at 2 s: speed 0 at {at} s", field(play, "m_halter", at, "Halter", "speed"), 0.0)
     q = "m_watch"
     t.eq("the queries left the active render texture as they found it", field(play, q, 5.5, "Watch", "prop:ObjWatch.activeChanged"), 0.0)
     t.eq("no renderer's materials changed", field(play, q, 5.5, "Watch", "prop:ObjWatch.materialsChanged"), 0.0)

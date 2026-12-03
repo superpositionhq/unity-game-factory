@@ -105,7 +105,8 @@ player as the product, the rule here is the one that applies.
 - **Drive the game by touch.** A play's inputs use `tap` and `drag` (docs/task-probes.md section 1.3): a spot on the
   screen as fractions of its width and height, or `{"widget": ...}`; `hold` for a held touch, `finger` for a second
   finger. The back button is the key `<Keyboard>/escape`. **Press a control by what a player sees:** `{"widget": ...}`
-  with the words the button shows (`{"widget": "Jump"}` taps the button reading "Jump"), else by a name or type the
+  with the words the button shows (`{"widget": "Jump"}` taps the button reading "Jump", whatever draws the words: a
+  game's own touch button with no uGUI Button is tapped by its words too), else by a name or type the
   start (`seed.commit`) already has, as a desktop click; never by a widget name the task's thread creates (the validator refuses a widget only the reference has, unless the
   instruction states it). A control
   that shows no words and that the thread adds is touched at its place on the screen where the instruction or the

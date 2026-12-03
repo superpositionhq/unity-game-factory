@@ -89,8 +89,8 @@ namespace TaskProbe
                 {
                     if (!speedRead)
                     {
-                        var own = ObjectRead.OwnVelocity(go, out var ownV);
-                        speed = places.Speed(go.GetInstanceID(), go.transform.position, own, ownV, out velocity);
+                        var own = ObjectRead.OwnVelocity(go, out var ownV, out var lastMove);
+                        speed = places.Speed(go.GetInstanceID(), go.transform.position, own, ownV, lastMove, out velocity);
                         speedRead = true;
                     }
                     if (f == "speed") v = speed;
