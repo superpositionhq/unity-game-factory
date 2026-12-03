@@ -202,6 +202,10 @@ a build's or a play's time limit, a task error, a retired check) is always the g
   items fail there), as below (**local only**: the grader's model judges runs only);
 - every probe has a threshold, a `"required": false` one too: a probe the checker can't calibrate (below) makes the
   Lab's grade of the task fail whole, so it is a reason, never a note;
+- no required probe's threshold relative to the start (`calibrate`, `start_times`, `start_plus`) sits between a
+  start and a reference that measure under 0.1% apart: a correct build lands on either side of such a line by the
+  engine's noise (`fragile line`, below). A line clearly between the two sides is fair with no number in the
+  instruction;
 - (**local only**) the start fails every required probe outside `still_works` (or doesn't build by design): each is
   one issue of the thread, and one the start already passes rewards no work. A required check of `"weight": 0` is a guard wherever it
   sits (it rewards nothing), so the start may pass it; that lets a task hold more guards than `still_works`' 32;
@@ -431,6 +435,11 @@ The bug doesn't show in what the probes measure.
 - The play opens a later scene, but the game sets itself up in its boot scene's `Start`: the probe opens `play_scene`
   before that scene's `Start` runs (only its `Awake` and `OnEnable` do), so what it sets up there is missing. Start
   such a game through its own `play_args` with `play_scene` null (task-probes.md, section 1.1).
+
+**`fragile line in X: the start measures S and the reference R, under 0.1% apart, ...`.** A required probe whose
+threshold is relative to the start reads almost the same on both sides, so its line sits inside the engine's own
+noise and a correct build can fail it. Measure something the change moves clearly (a different field, window or
+play), or state the number in the instruction and use it as a literal.
 
 **`uncalibrated: ... the start and the reference both measure N`.** The measures are equal on both sides, so there is
 nothing to put a threshold between: the probe doesn't see the change. Measure something the fix changes (a
