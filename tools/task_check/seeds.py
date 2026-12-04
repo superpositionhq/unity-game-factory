@@ -23,6 +23,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import source
+
 LFS_POINTER = re.compile(rb"^version https://git-lfs\.github\.com/spec/v1\noid sha256:([0-9a-f]{64})\nsize (\d+)\n")
 POINTER_MAX = 300  # bytes: a Git LFS pointer is smaller (about 130)
 PROBE = "Packages/com.taskprobe"
@@ -164,6 +166,7 @@ def add_probe(project):
     """Add the TaskProbe package to `project` as Packages/com.taskprobe/. Raises WrongEngine when the project isn't a
     Unity 6000.3 project: a task starts from a commit that builds on 6000.3 as committed."""
     project = Path(project)
+    source.remember(project)  # what a source_absent check reads of the copy: its files before the probe's
     engine = engine_of(project)
     if engine.split(".")[:2] != ENGINE.split("."):
         raise WrongEngine(f"{VERSION_FILE} names Unity {engine or '?'}: a task's commits must be Unity {ENGINE} "
