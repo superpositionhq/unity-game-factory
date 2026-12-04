@@ -7,7 +7,8 @@
 // was at the last tick it touched no b collider (the tick before, or before a touch of at most Touched ticks) to where
 // it is crosses a b collider, touching none now: it passed through b between ticks (a turn never reads as one); step, how far it moved since the tick before.
 // Its shapes are its colliders as the game made
-// them, read even when disabled (not its triggers); an object with none is read by its renderers' bounds (a box).
+// them, read even when disabled (not its triggers); an object with none is read by each drawn part's own box, turned with it
+// (a mesh's bounds; another renderer's world bounds).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -143,11 +144,24 @@ namespace TaskProbe
                         Of = c is MeshCollider mesh && mesh.convex ? c : null });
             }
             if (found.Count > 0) return found;
-            var drawn = go.GetComponentsInChildren<Renderer>();
-            if (drawn.Length == 0) return found;
-            var bounds = drawn[0].bounds;
-            foreach (var r in drawn) bounds.Encapsulate(r.bounds);
-            found.Add(new Shape { Kind = 0, Centre = bounds.center, Half = bounds.extents, Turn = Quaternion.identity });
+            // none: each drawn part by its own box, turned with it (a body the game makes solid by its own code)
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                var t = r.transform;
+                var local = r is MeshRenderer && r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null
+                    ? mf.sharedMesh.bounds : (Bounds?)null;
+                if (local.HasValue)
+                {
+                    var scale = t.lossyScale;
+                    var abs = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+                    found.Add(new Shape { Kind = 0, Centre = t.TransformPoint(local.Value.center),
+                        Half = Vector3.Scale(local.Value.extents, abs), Turn = t.rotation });
+                }
+                else
+                    found.Add(new Shape { Kind = 0, Centre = r.bounds.center, Half = r.bounds.extents, Turn = Quaternion.identity });
+                if (found.Count >= 8) break;
+            }
             return found;
         }
 
