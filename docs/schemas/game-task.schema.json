@@ -1067,7 +1067,7 @@
     },
     "ClearanceMeasure": {
       "additionalProperties": false,
-      "description": "How far apart two sets of objects stand, by their collision (Colliders that aren't triggers (box, sphere, capsule; a mesh collider as its mesh's box)): each object `select` picks gives its signed\ndistance (m) to the nearest object `to` picks (never itself), below 0 how deep they sink into each other; `of`\ncombines them (min: the closest one). 64 objects a select at most; past that no value (docs/task-probes.md, section\n2.24).",
+      "description": "How far apart two sets of objects stand, by their collision (Colliders that aren't triggers (box, sphere, capsule; a mesh collider as its mesh's box)): each object `select` picks gives its signed\ndistance (m) to the nearest object `to` picks (never itself), below 0 how deep they sink into each other; `of`\ncombines them (min: the closest one). 64 objects a select at most; past that no value (docs/task-probes.md, section\n2.24). An object with no collider at all is read by its drawn parts' boxes, turned with them.",
       "properties": {
         "agg": {
           "anyOf": [
