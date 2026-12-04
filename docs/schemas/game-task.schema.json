@@ -512,7 +512,15 @@
       "properties": {
         "xyz": {
           "items": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^\\x24[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              }
+            ]
           },
           "maxItems": 3,
           "minItems": 3,
@@ -1859,10 +1867,18 @@
       "description": "`damage` points dealt through the game's own damage entry, as its own attacks deal them: `TakeDamage(float amount,\nGameObject source)` of the `IDamageable` on the object `to` selects nearest to the player (`{\"player\": true}`: the\nplayer; the component on the object, else on one above it, else on one under it), with the object `from` selects\nnearest to the player as the source (default: the player, or, when the player is struck, the nearest other object\nwith an IDamageable). For a game under the game contract (docs/game-format.md), where every hit goes through that\ninterface and TakeDamage returns the damage actually applied: what it returned is the target's `damage_taken`. No\ntarget, or a target without the interface, is a miss the play reports (docs/task-probes.md, section 1.4).",
       "properties": {
         "damage": {
-          "exclusiveMinimum": 0,
-          "maximum": 1000000,
-          "title": "Damage",
-          "type": "number"
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\x24[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            }
+          ],
+          "title": "Damage"
         },
         "from": {
           "anyOf": [
@@ -4106,7 +4122,15 @@
         },
         "offset": {
           "items": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^\\x24[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              }
+            ]
           },
           "maxItems": 3,
           "minItems": 3,
@@ -6099,6 +6123,17 @@
           "minimum": 5,
           "title": "Seconds",
           "type": "integer"
+        },
+        "rounds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -6134,7 +6169,15 @@
         },
         "teleport": {
           "items": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^\\x24[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              }
+            ]
           },
           "maxItems": 3,
           "minItems": 3,
@@ -6142,11 +6185,19 @@
           "type": "array"
         },
         "yaw": {
+          "anyOf": [
+            {
+              "maximum": 360,
+              "minimum": -360,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\x24[a-z][a-z0-9_]{0,31}$",
+              "type": "string"
+            }
+          ],
           "default": 0.0,
-          "maximum": 360,
-          "minimum": -360,
-          "title": "Yaw",
-          "type": "number"
+          "title": "Yaw"
         }
       },
       "required": [
@@ -6204,7 +6255,15 @@
         },
         "offset": {
           "items": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^\\x24[a-z][a-z0-9_]{0,31}$",
+                "type": "string"
+              }
+            ]
           },
           "maxItems": 3,
           "minItems": 3,
@@ -7052,6 +7111,75 @@
         "field"
       ],
       "title": "WorldMeasure",
+      "type": "object"
+    },
+    "Rounds": {
+      "additionalProperties": false,
+      "description": "(1.53.0) Hidden seeded rounds (game_grader.rounds): the play is played once per round, from a fresh launch, each\nwith its own values of the `vary` ranges, which its inputs name as \"$name\" ([low, high]: a number drawn evenly;\nchoices: one of them), and with the game's global random seeded with the round's seed. `count`: the rounds a grade\nplays. A probe on the play passes when a hidden share of its rounds pass; which seeds a grade draws is never shown.\nThe writer's own check plays seeds 0 to 7, the Lab's VM check a proof pool of its own.",
+      "properties": {
+        "count": {
+          "maximum": 20,
+          "minimum": 2,
+          "title": "Count",
+          "type": "integer"
+        },
+        "vary": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "$ref": "#/$defs/Choices"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "title": "Vary",
+          "type": "object"
+        }
+      },
+      "required": [
+        "count",
+        "vary"
+      ],
+      "title": "Rounds",
+      "type": "object"
+    },
+    "Choices": {
+      "additionalProperties": false,
+      "description": "A round's value picked from these, evenly (a lane, a level, a mode).",
+      "properties": {
+        "choices": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "maxLength": 120,
+                "type": "string"
+              }
+            ]
+          },
+          "maxItems": 20,
+          "minItems": 2,
+          "title": "Choices",
+          "type": "array"
+        }
+      },
+      "required": [
+        "choices"
+      ],
+      "title": "Choices",
       "type": "object"
     }
   },

@@ -23,6 +23,7 @@ Standard library only (Python 3.10+).
 import argparse, datetime, io, json, os, re, shutil, subprocess, sys, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import task_rounds  # noqa: E402  (tools/task_rounds.py, beside this file)
 import task_rubric  # noqa: E402  (tools/task_rubric.py, beside this file)
 import task_strength  # noqa: E402  (tools/task_strength.py, beside this file)
 
@@ -1613,6 +1614,17 @@ def visual(c):
     return c.get('kind') == 'judge' or (c.get('kind') == 'probe' and measure.get('probe') == 'seen')
 
 
+
+def round_errors(checks):
+    """Hidden seeded rounds (tools/task_rounds.py, docs/task-probes.md): a play's rounds and its "$name" values agree,
+    every round it can draw is a valid play (the schema's TaskPlay and task_play_errors), and a rounds play is a probe's
+    alone, which no other play runs after."""
+    def valid_play(n, play):
+        return [*check_schema(play, {"$ref": "#/$defs/TaskPlay"}, SCHEMAS["game-task"]), *task_play_errors(n, play, {})]
+
+    return task_rounds.task_errors(checks, valid_play)
+
+
 def task_semantic_errors(t):
     """What the schema cannot say (the task format's own rules): check names unique, `needs` naming earlier
     checks, a code judge or a reference judge only with seed.reference, a before/after judge only with a seed, a
@@ -1682,7 +1694,7 @@ def task_semantic_errors(t):
             if missing:
                 errs.append(f'check {n} needs {missing}, which come later or do not exist')
             seen.add(n)
-    return errs + render_errors(checks) + play_after_errors(checks)
+    return errs + render_errors(checks) + play_after_errors(checks) + round_errors(checks)
 
 
 def fresh_after_error(name):

@@ -127,6 +127,24 @@ namespace TaskProbe
             probe.Begin(spec);
         }
 
+        /// <summary>A round of a play with hidden seeded rounds (its inputs' {"t": 0, "seed": n} row; tools/task_rounds.py):
+        /// the game's global random (UnityEngine.Random) seeded with the round's seed before the first scene wakes; the
+        /// row sends nothing to the game. A System.Random the game makes keeps its own seed.</summary>
+        void SeedRound()
+        {
+            var rows = Json.Arr(spec, "inputs");
+            if (rows == null) return;
+            foreach (var item in rows)
+            {
+                if (!(item is Dictionary<string, object> row) || !row.ContainsKey("seed")) continue;
+                roundSeed = (int)Math.Min(Math.Max(Json.Num(row, "seed", 0.0), 0.0), int.MaxValue);
+                UnityEngine.Random.InitState(roundSeed);
+                return;
+            }
+        }
+
+        int roundSeed = -1;  // a round's seed (SeedRound); -1: none
+
         void Begin(Dictionary<string, object> play)
         {
             Active = this;
@@ -161,6 +179,7 @@ namespace TaskProbe
             Pace(false);
             Window.MoveAway();
 
+            SeedRound();
             LoadQueries();
             inputs = new Inputs(this, Json.Arr(spec, "inputs"), Json.Bool(spec, "touch"));
             inputs.Start();
@@ -750,6 +769,7 @@ namespace TaskProbe
                 ["track"] = track,
                 ["camera"] = cameraRows,
             };
+            if (roundSeed >= 0) result["seed"] = (double)roundSeed;  // the round's seed, as seeded
             if (queries.Count > 0)
             {
                 var all = new Dictionary<string, object>(StringComparer.Ordinal);
