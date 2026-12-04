@@ -10,8 +10,8 @@ For one task and each run:
    the machine's recording hooks off (UGF_NO_RECORDING, and GF_NO_RECORDING for another factory's hooks on the
    same machine). Its transcript is kept.
 3. The workspace is graded as a solution: its build outputs and Library removed, TaskProbe added, built fresh,
-   played, every check but judges, seen probes (a model's reading in the Lab: not asked, and left out of the number)
-   and trace probes run (a package check fails closed, as in the Lab's grader) against the thresholds the start and
+   played, every check but judges, seen probes (a model's reading in the grader: not asked, and left out of the number)
+   and trace probes run (a package check fails closed, as in the grader) against the thresholds the start and
    the reference give (both built and measured once for all runs, before the first agent starts, and deleted then: the
    reference copy is the answer, and it would lie two folders above the agent's). Each `judge` check's plays are then
    played on the agent's game and the screenshots its judge would see are saved under
@@ -383,11 +383,15 @@ def try_task(repo, task, raw, scratch, out_dir, agent, exe, runs=1, model=None, 
             seeds.materialize(repo, sha, scratch / label)
             sides[label], machines[label] = side(label, scratch / label, task, direct, timeout, build_timeout, evidence,
                                                  log, at_least=opens)
+            sides[label].commit = (repo, sha)  # read from the commit itself (source.committed)
             # the editor the agent is told of: the start's alone, never the reference's (read before a build may
             # upgrade the copy)
             if label == "start":
                 own = unity.Machine.for_project(scratch / label, direct)
         start, reference = sides["start"], sides["reference"]
+        flag = seeds.names_flag(repo, shas["commit"])  # (an older game's drop-ins read the probe's flag: it keeps it)
+        for found in sides.values():
+            found.flag, found.start_side = flag, start
         if not start.built() and tasks.fails_at_start(task) is None:
             return finish("ERROR", [f"the start doesn't build: {start.why_unbuilt()} (run task-check.py first)"])
         if not reference.built():
@@ -447,6 +451,7 @@ def try_task(repo, task, raw, scratch, out_dir, agent, exe, runs=1, model=None, 
                     raise RuntimeError(f"the agent moved the project to Unity {moved}, newer than the {opens} the "
                                        "start and the reference were opened with: not graded")
                 tried, _ = side(label, folder, task, direct, timeout, build_timeout, evidence, log, at_least=opens)
+                tried.flag, tried.start_side = flag, start
                 grade = check.Grade(task, "reference", start, reference, thresholds, side=tried).run()
             except (seeds.WrongEngine, FileNotFoundError, RuntimeError) as exc:  # Unity version or project changed
                 if isinstance(exc, unity.MachineError) and not isinstance(exc, unity.BuildStopped):
@@ -532,9 +537,9 @@ def main(argv=None):
     parser.add_argument("--direct", action="store_true",
                         help="run Unity directly, not through the machine's unity-heavy.ps1 slots")
     parser.add_argument("--timeout", type=int, default=1800, help="seconds the editor pass may run, and a play at most "
-                             "(a play gets its seconds and 300 s, as the Lab's grader allows, when that is shorter)")
+                             "(a play gets its seconds and 300 s, as the grader allows, when that is shorter)")
     parser.add_argument("--build-timeout", type=int, default=check.BUILD_LIMIT,
-                        help=f"seconds a build may run (at most {check.BUILD_LIMIT}, as the Lab's grader allows)")
+                        help=f"seconds a build may run (at most {check.BUILD_LIMIT}, as the grader allows)")
     parser.add_argument("--no-judge-shots", dest="judge_shots", action="store_false",
                         help="don't play judge checks' plays or save their screenshots (by default each judge check's "
                              "screenshots of the agent's game are saved under <task>/run<N>/judge-shots/ to be looked "

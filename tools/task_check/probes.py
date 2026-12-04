@@ -19,7 +19,7 @@ import math
 import re
 
 from . import colour as grading
-from . import tasks
+from . import contacts, scene, tasks, tracks
 
 QUERIES_FORMAT = "game-probe-queries/1"
 EVERY = 0.5  # seconds between samples
@@ -38,6 +38,26 @@ def probes(task):
 
 
 # -- (a) the probe's queries --------------------------------------------------------------------------------------------
+
+
+def frames_query(rect, start, diff, count, against):
+    """One capture per rectangle and frame window, shared by every field that reads it."""
+    return {"kind": "frames", "rect": list(rect), "from": float(start), "diff": diff, "count": count,
+            **({"against": list(against)} if against is not None else {})}
+
+
+def frames_field(field, values):
+    """Read a cumulative capture, with no value until it has usable frame evidence."""
+    count = number(values.get("frames"))
+    if field == "frames":
+        return count
+    need = 2 if field in ("changed_max", "changed_mean", "step_max", "drop_max", "rise_max", "swing") else 1
+    if count is None or count < need:
+        return None
+    if field == "red_over_green":
+        r, g = number(values.get("r")), number(values.get("g"))
+        return r - g if r is not None and g is not None else None
+    return number(values.get(field))
 
 
 def needs(measure):
@@ -61,6 +81,9 @@ def needs(measure):
         return [{"kind": "light", "point": measure["point"]}]
     if probe == "pieces":
         return [{"kind": "pieces", "select": measure["select"]}]
+    if probe == "frames":
+        return [frames_query(measure["rect"], measure["from"], measure.get("diff", 8), measure.get("count", 120),
+                             measure.get("against"))]
     if probe == "screen":
         return [{"kind": "screen", "rect": measure["rect"]}]
     if probe == "audio":
@@ -80,7 +103,35 @@ def needs(measure):
         return [{"kind": "spawns", "component": measure["component"]}]
     if probe in ("render", "world"):
         return [{"kind": probe, "fields": [field]}]
+    if probe == "track":
+        # (the grader) unsupported_at_rest's query reads its bodies' support too: its own query
+        return [{"kind": "track", "select": measure["select"],
+                 **({"support": True} if measure["reduce"] == "unsupported_at_rest" else {})}]
+    if probe == "agree":
+        return needs(measure["a"]) + needs(measure["b"])
+    if probe in tasks.SCENE:  # (the grader) scene composition
+        return scene_needs(measure)
+    if probe == "contact":  # (the grader) its a bodies read against b every tick
+        return [{"kind": "contact", "a": measure["a"], "b": measure["b"]}]
     return []  # log
+
+
+def scene_needs(measure):
+    """The probe queries a scene composition measure needs (the grader, scene.py): its camera
+    and drawn boxes (frame), its rays (sight), each select's collision shapes (clearance: the select's and `to`'s;
+    overlap), the objects' places (spacing), the light over a grid (coverage), the select drawn alone (silhouette)."""
+    probe = measure["probe"]
+    if probe == "sight":
+        return [{"kind": "sight", "from": measure["from"], "to": measure["to"]}]
+    if probe == "clearance":
+        return [{"kind": "shapes", "select": measure["select"]}, {"kind": "shapes", "select": measure["to"]}]
+    if probe == "overlap":
+        return [{"kind": "shapes", "select": measure["select"]}]
+    if probe == "spacing":
+        return [{"kind": "objects", "select": measure["select"], "fields": ["x", "y", "z"]}]
+    if probe == "coverage":
+        return [{"kind": "coverage", "box": measure["box"], "height": measure["height"], "grid": measure["grid"]}]
+    return [{"kind": probe, "select": measure["select"]}]  # frame, silhouette
 
 
 def all_needs(measure):
@@ -229,7 +280,7 @@ def ui_text(rows):
 
 def ui_joins_rect(measure):
     """Whether a ui measure is a `text` one whose select has a `rect` (ui_rect_text): its query also asks each
-    element's rectangle (UI_SIGNED), to place it in the rect and in reading order (as the Lab's game grader 1.49.0)."""
+    element's rectangle (UI_SIGNED), to place it in the rect and in reading order (as the grader)."""
     return measure.get("field") == "text" and (measure.get("select") or {}).get("rect") is not None
 
 
@@ -237,7 +288,7 @@ def ui_rect_text(rows, measure):
     """Whether a ui measure of `text` whose select has a `rect` matches the text elements wholly inside that rect
     joined in reading order (ui_text), when no element alone matched: words a game draws in separate pieces ("[E]"
     and "Open", or "ADA" over "1200") read as one text. Only what is drawn is a row; an element with no size, no
-    rectangle, or reaching outside the rect is never joined; a select without a rect joins nothing (as the Lab's game
+    rectangle, or reaching outside the rect is never joined; a select without a rect joins nothing (as the grader's game
     grader 1.49.0)."""
     if not ui_joins_rect(measure):
         return False
@@ -428,7 +479,7 @@ def holds(value, op, limit):
     equal = math.isclose(value, limit, rel_tol=1e-9, abs_tol=1e-9)
     if op in ("==", "!="):
         return equal if op == "==" else not equal
-    # a value at its limit holds >= and <= whatever a float's last bit says (the Lab's game grader 1.50.5)
+    # a value at its limit holds >= and <= whatever a float's last bit says (the grader)
     return {">": value > limit, ">=": value >= limit or equal, "<": value < limit, "<=": value <= limit or equal}[op]
 
 
@@ -539,6 +590,10 @@ def series(measure, probe):
             else:  # height: y is up
                 out.append((t, row[2] - player[2]))
         return out
+    if probe_kind in tasks.SCENE:  # (the grader) every field read by scene.py
+        queries = needs(measure)
+        other = _samples(probe, query_id(queries[1])) if len(queries) > 1 else []
+        return scene.series(measure, _samples(probe, query_id(queries[0])), other, ground=(0, 2))
     (query,) = needs(measure)
     samples = _samples(probe, query_id(query))
     if probe_kind in ("objects", "widgets", "components", "ui"):
@@ -566,6 +621,8 @@ def series(measure, probe):
                 out.append((s["t"], combine(values, measure["of"])))
         return out
     values = [(s["t"], s.get("value") if isinstance(s.get("value"), dict) else {}) for s in samples]
+    if probe_kind == "frames":
+        return [(t, frames_field(field, v)) for t, v in values]
     if probe_kind in ("camera", "light", "pieces", "screen", "audio", "ground", "drawn", "render", "world"):
         return [(t, number(v.get(field))) for t, v in values]
     if probe_kind == "grading":
@@ -670,7 +727,7 @@ NO_WIDGET = "no visible widget matches it"  # its why for a touch whose widget i
 
 
 def allowed_touches(play):
-    """[(kind, t, widget, optional, disabled)] of every tap and drag of task play `play` on a widget (Lab game grader
+    """[(kind, t, widget, optional, disabled)] of every tap and drag of task play `play` on a widget (grader
     1.50.3): a miss of one is allowed only when every touch of that kind, time and widget is marked for its why."""
     found = play.get("inputs") if isinstance(play, dict) else None
     return [("tap" if "tap" in i else "drag", float(i["t"]), s["widget"], bool(i.get("optional")),
@@ -715,6 +772,12 @@ def measured(measure, probe, log=""):
         return float(sum(1 for line in (log or "").splitlines() if re.search(measure["pattern"], line))), None
     if probe is None:
         return None, "no samples in the window (the play wrote no probe file)"
+    if measure["probe"] == "track":
+        return track_value(measure, probe)
+    if measure["probe"] == "agree":
+        return agree_value(measure, probe)
+    if measure["probe"] == "contact":
+        return contact_value(measure, probe)
     since = None
     if measure.get("since") is not None:
         since, why = event_time(measure["since"], probe)
@@ -825,3 +888,86 @@ def reduce_asset(measure, result):
 
 def fmt(value):
     return "nothing" if value is None else f"{value:.6g}"
+
+
+UP, METRES = 1, 1.0
+
+
+def track_value(measure, probe, up=UP, scale=METRES):
+    """(a track measure as one number, or None; why none), as the Unreal grader reads one (game_grader.tracks): each
+    object's frames (a sample's rows: {name, frames [[t, x, y, z, vx, vy, vz, contacts, input]]}, its gravity in m/s^2)
+    reduced, then combined over the objects by `of`. A Unity track is in metres already."""
+    bodies, gravity = {}, None
+    for s in _samples(probe, query_id(needs(measure)[0])):
+        g = s.get("gravity")
+        if isinstance(g, int | float) and not isinstance(g, bool) and math.isfinite(g) and g > 0:
+            gravity = g * scale
+        for r in s.get("rows") or []:
+            if isinstance(r, dict) and isinstance(r.get("name"), str) and isinstance(r.get("frames"), list):
+                bodies.setdefault(r["name"], []).extend(r["frames"])
+    if not bodies:
+        return None, "no object followed (its select matched nothing, or the play took no sample)"
+    reducer = measure["reduce"]
+    if gravity is None and reducer in ("free_fall", "energy_gain"):
+        return None, "the play told no gravity"
+    window = measure.get("window")
+    values = []
+    for rows in bodies.values():
+        frames = tracks.frames(rows, up, scale)
+        if window is not None:
+            frames = [f for f in frames if window[0] <= f["t"] <= window[1]]
+        value = tracks.reduce(reducer, frames, gravity, settle=measure.get("settle", 1.0),
+                              noise=measure.get("noise", 0.002) * scale, allow=measure.get("allow") or (),
+                              depth=tracks.SINK if measure.get("depth") is None else measure["depth"] * scale)
+        if value is None:
+            if reducer == "unsupported_at_rest":
+                return None, "a followed object has fewer than 3 valid frames in the window, or no support read"
+            return None, "a followed object has fewer than 3 valid frames in the window"
+        values.append(value * {"still_after": 1 / scale, "energy_gain": 1 / (scale * scale)}.get(reducer, 1.0))
+    if not values:
+        return None, "no object was followed for 3 frames or more in the window"
+    of = measure.get("of", "max")
+    return (max(values) if of == "max" else min(values) if of == "min" else sum(values) / len(values)), None
+
+
+def agree_value(measure, probe):
+    """(an agree measure's share of agreeing samples, or None; why none): a's series and b's, sample by sample, a's
+    samples inside the window."""
+    a, b = series(measure["a"], probe), series(measure["b"], probe)
+    found = tracks.agree_series(a, b, measure["tolerance"], measure.get("lag", 0), measure.get("window"))
+    if found is None:
+        return None, f"no samples in the window (the play ended at {fmt(ended(probe))} s)"
+    return found, None
+
+
+def contact_value(measure, probe, scale=1.0):
+    """(a contact measure as one number in the engine's units (m), or None; why none), as the grader reads
+    one (game_grader.contacts): each a body's frames (a sample's rows: {name, frames [[t, depth, size, gap, tunnel,
+    step]]}) reduced, then combined over the bodies by `of` (max; min for gap_at)."""
+    bodies = {}
+    for s in _samples(probe, query_id(needs(measure)[0])):
+        for r in s.get("rows") or []:
+            if isinstance(r, dict) and isinstance(r.get("name"), str) and isinstance(r.get("frames"), list):
+                bodies.setdefault(r["name"], []).extend(r["frames"])
+    if not bodies:
+        return None, "no body read (its a select matched nothing, or the play took no sample)"
+    field, near = measure["field"], None
+    if field == "gap_at":
+        at, why = event_time(measure["since"], probe)
+        if at is None:
+            return None, why
+        near = contacts.around(at, [t for t, _ in series(measure["since"]["measure"], probe)])
+    window, values = measure.get("window"), []
+    for name, rows in bodies.items():
+        found = contacts.frames(rows, scale)
+        if not found:
+            return None, f"body {name}'s contact frames are unreadable"
+        if window is not None:
+            found = [f for f in found if window[0] <= f["t"] <= window[1]]
+        value = contacts.reduce(field, found, near)
+        if value is not None:
+            values.append(value if field == "tunnel" else value / scale)
+    if not values:
+        return None, ("no body was within reach of b around its event" if field == "gap_at"
+                      else "no body was read in the window")
+    return contacts.combine(values, measure.get("of") or ("min" if field == "gap_at" else "max")), None

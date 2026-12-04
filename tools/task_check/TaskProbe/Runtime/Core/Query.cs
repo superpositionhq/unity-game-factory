@@ -37,6 +37,9 @@ namespace TaskProbe
         /// <summary>Every frame of the play, its clock running or held (a wait, a scene loading) (spin, spawns). `dt`: 1/30 s.</summary>
         public virtual void Frame(float dt) { }
 
+        /// <summary>One fixed physics tick. Only opt-in queries use this; ordinary samples keep their timing.</summary>
+        public virtual void PhysicsFrame(float dt) { }
+
         /// <summary>One sample at play time `t`: fill `sample` ("t" is set): "rows" (with RowSet) or "value".</summary>
         public abstract void Sample(double t, Dictionary<string, object> sample);
 

@@ -154,17 +154,17 @@ The task check's own rules, each closing a case that would otherwise read wrongl
   the task (excusing any "measured nothing" would hide a broken still-works probe) (`verdict.verdict`);
 - every probe needs a threshold, a required one or not and still-works ones too: an uncalibrated one is a reason,
   "<name> has no threshold: <detail>" (a required one's reference row already says "reference fails <name>:
-  uncalibrated: ..."), since no solution could pass it and the Lab's grade of a task fails whole on one
+  uncalibrated: ..."), since no solution could pass it and the grader's grade of a task fails whole on one
   (`verdict.verdict`; a still-works probe relative to a start that measured nothing has none either, and a crash
   excuses its failing at the start, not its missing threshold);
 - the reference passes every required check the checker runs, `log_absent`, `file_exists` and `package` too (a
-  `package` check fails closed on every side, `check.NO_PACKAGE`, as the Lab's grader has no package step for a Unity
+  `package` check fails closed on every side, `check.NO_PACKAGE`, as the grader has no package step for a Unity
   game); only checks that aren't required are notes (`verdict.verdict`);
 - a probe of a task play whose play missed an input (`inputs_missed`, kind `shot` aside: `probes.missed`; a click
   or tap on a control something is drawn over, and a shot whose event never came, are missed inputs whatever the
   click's marks) fails, "the play's input did not land: ..."; when the reference's play of it missed one too, or the
   probe is calibrated and the reference's play missed one, it is "task error: ..." (`check.Grade.landing`,
-  `reference_unlanded`), as the Lab's grader reads a play; only the plays a side already made are read, none is played
+  `reference_unlanded`), as the grader reads a play; only the plays a side already made are read, none is played
   for it;
 - a required judge decides on the writer's blind scores of its saved shots (`judges.kept`, `judges.decide`): unscored,
   or a reference that fails it, or a start that passes a required item (fails it, for a judge in `still_works`; for a
@@ -561,6 +561,28 @@ The event is known to the play's sampling: a play of fast events samples every 0
     `<object>/<renderer's object>`, of `mesh_collision` `<object>/<mesh's object>`.
   - Which reads are errors, and their messages: `docs/task-probes.md` section 2.11. On a scene's or prefab's objects
     the same faults give a row with no value (`SceneRows` keeps the row).
+- **frame**, **sight**, **shapes**, **coverage**, **silhouette** (the grader, scene composition:
+  `FrameQuery`, `SightQuery`, `ShapesQuery`, `CoverageQuery`, `SilhouetteQuery`, their shared reads in `SceneKit`).
+  The probe only reads the scene; the grader's `scene.py` (copied into the task check as `scene.py`) works
+  every field out of it. `frame` (a select): the player's camera (`Probe.View`) as `{at, forward, right, up, tan: [x,
+  y]}` (tangents of the half angles) or `ortho: [half width, half height]`; the select's drawn boxes `[{c, x, y, z}]`
+  (each drawn `Renderer` at or under a match: its `localBounds` under its transform, a centre and three half-size
+  axes); and of the boxes' lattice points (27 a box, at -0.8, 0, 0.8 of each half axis) in view
+  (`WorldToViewportPoint`), at most 512 evenly picked (`points`), how many a ray from the camera meets a collider on
+  the way (`blocked`; triggers and the Ignore Raycast layer aside; the matches' and the player's colliders seen
+  through). `sight` (`from` a point, `to` a select): of the target's lattice points (at most 512), how many a ray from
+  the point meets a collider on the way (`rays`, `blocked`; the targets', the player's and a `from` object's seen
+  through). `shapes` (a select): each match not under another match, `{id (its instance id), shapes}`, a shape for
+  each enabled `Collider` that isn't a trigger at or under it: a `BoxCollider` its box `{c, x, y, z, r: 0}`, a
+  `SphereCollider` a point swept by its radius (times the largest scale), a `CapsuleCollider` its segment along its
+  direction swept by its radius, a `MeshCollider` its mesh's local box, any other its world bounds' box. `coverage`
+  (`box` [x0, z0, x1, z1], `height`, `grid` 2-16): `lux`, at each lattice point row by row, the light query's
+  `illuminance` there (`LightQuery.At`). `silhouette` (a select): the drawn renderers at or under the matches,
+  rendered alone by `DrawnRender` (its white light and isolation; a perspective view, `DrawnView.Fov`) from the
+  camera's place in a 256-pixel square view whose half extent is twice the camera's larger one: `pixels` (drawn
+  inside the camera's frame: depth there, or a translucent luminance above 1e-4), `outside`, `bbox` (in the camera
+  frame's fractions, v down), `size` (the camera frame's pixels in the render). Past 64 boxes or objects with shapes
+  (1024 renderers for a silhouette) a sample is `{"capped": true}`: no value, never 0.
 
 ## 4. Plays and inputs
 
@@ -574,7 +596,7 @@ screenshots and look's queries, and look reads its first 20.5 s, as far as a loo
 every 0.5 s (a task play's `every`, 0.1-1.0). `play_args` apply to every play (look, drive, boot, task plays); a task
 play's `args` key replaces them, its `scene` key the `play_scene` (`tasks.place`).
 
-A task play lasts 5 to 1200 s of play time (probe 1.7.0, as the Lab's grader and Unreal's grader 1.18.0; 300 from
+A task play lasts 5 to 1200 s of play time (probe 1.7.0, as the grader and Unreal's grader 1.18.0; 300 from
 probe 1.6.0, 120 before), and so does every time in it: an input's `t`, a hold (a teleport's, a pin's, a tap's, a
 drag's), a drag's `over`, an `at` time and an event's `within`. A boot check keeps its own 5-600 s and a play's waits
 their 300 s of real time in all. Nothing in a play is cut short by its length: the probe takes `seconds` up to 1200 and
@@ -603,7 +625,15 @@ but one whose spec says `keep_saves` (a task play that names `after`: `check.Sid
 first, in `tasks.chain`'s order, again when another play ran since, and `probe.log` says `the saved data is kept: the
 play runs after the plays that left it`). A task play's `"fresh": true` says the first in so many words: it never
 names `after`. When a play ends, the probe calls `PlayerPrefs.Save()` before it ends the
-process (a normal quit writes them; `OnApplicationQuit` is not run). Clean means:
+process (a normal quit writes them; `OnApplicationQuit` is not run), but a first session's (its spec's `"quit":
+"game"`) quits through `Application.Quit`, so the game's `OnApplicationQuit` runs. A play's sessions: `"continues":
+"<play>"`, the saved data cleared, the named play played as a first session (`play_<name>-first`) that quits so,
+then this play launched as a new process on the same copy with `keep_saves` (4 sessions at most; a first session
+that didn't run its time out or quit by the game's own action, exit 0, fails the check; never with `after` or
+`fresh`); `"first_on_start": true`, the sessions played on the start and the saved data they left (files and
+PlayerPrefs) carried to every side; `"saves": "unreadable"` (each file of the persistent data folder, and each
+PlayerPrefs string, overwritten with a line that is no save) or `"unwritable"` (the folder and its files read-only,
+the PlayerPrefs key closed to writes, for the play), done at its launch (`sessions.py`). Clean means:
 the build gives the copy a company name of its own (`TaskProbe.<hash>`, section 5), the probe deletes PlayerPrefs and
 empties `persistentDataPath` when the play starts, read-only files too, leaving the folder itself (Unity makes it when
 the player starts, and a game writes into it without making it) (`Probe.ForgetSaves`: only when the company name is
@@ -624,7 +654,9 @@ state is queued with every change, before the game's scripts (the probe runs at 
 System processes it at the next frame's start, so the game reads an input one frame after its time. A row is tried as a
 widget click (`click` true and a `widget`), a cursor move, a teleport_to, a teleport, a wait, a stage (`pin`, `damage`
 with `to`, `set` with `on`), a touch, then a key or axis, in that order; a row that is none of them is left out and not counted in `inputs_sent`, and a row without `t` is sent
-at 0. Inputs of one time go in the order the task wrote them. An unknown control is a `query_errors` line (`inputs: the
+at 0. A row with `t` 0 and a `seed` (a round of a play with `rounds`, `tools/task_rounds.py`) is read once, as the probe
+begins, before the first scene wakes: `UnityEngine.Random.InitState` with that seed, `probe.json` names that seed, and nothing is
+sent to the game. Inputs of one time go in the order the task wrote them. An unknown control is a `query_errors` line (`inputs: the
 keyboard has no key <x>`, `inputs: the mouse has no control <x>`, `inputs: the gamepad has no control <x>`, `inputs: no
 control <path>`, `inputs: no device for <path>`), never a stop.
 
@@ -708,7 +740,7 @@ control <path>`, `inputs: no device for <path>`), never a stop.
   an EventSystem (without one a player can't scroll it either). A button hidden any other way (inactive, transparent,
   a disabled canvas, outside a mask that is no scroll area, outside the frame once scrolled) is not clicked, and a
   click doesn't open a menu, change a tab or bring up a screen to find its button. A click no button takes (none
-  matches, none shown but disabled, none scrolled to) is made on its text as shown (probe 1.7.0, as the Lab's grader
+  matches, none shown but disabled, none scrolled to) is made on its text as shown (probe 1.7.0, as the grader
   and Unreal's grader 1.18.0; `Inputs.ClickText`, `UiScan.ByShownText`): the one place on screen whose text reads its
   `widget` compared as a caption is (`UiScan.Caption`), whatever shows it: a text element the ui query reads (a uGUI
   `Text`, a TextMeshPro text, a UI Toolkit element's text), or texts side by side on one line that read it joined left
@@ -746,7 +778,7 @@ control <path>`, `inputs: no device for <path>`), never a stop.
   loads.
   `probe.log` says where each went (`teleported next to <name>: asked (...) yaw ..., now at (...)`, `teleport_to skipped
   (no object matches)`).
-- Touch options (Lab game grader 1.50.3): a tap or drag that names a widget may carry
+- Touch options (the grader): a tap or drag that names a widget may carry
   `"optional": true` (no miss if no visible widget matches) or `"disabled": true`
   (a shown disabled button is treated as reached, doing nothing). Each option excuses only
   that reason, for its own input time and widget. Covered controls, ambiguous matches,
@@ -961,9 +993,15 @@ audio, so it ran paced to real time):
 
 ```
 python tools\task_check\desk.py <copy>\Build\TaskProbe\Game.exe -screen-fullscreen 0 -screen-width 960
-    -screen-height 540 -logFile <copy>\Logs\TaskProbe\play.log -taskProbe <copy>\Logs\TaskProbe\play_spec.json
-    <play args...>
+    -screen-height 540 -logFile <copy>\Logs\TaskProbe\play.log <play args...>
 ```
+
+The spec's path is in the environment variable `PLAY_SPEC_FILE`, which the probe reads and clears at
+`SubsystemRegistration` (`Probe.SpecPath`), before the first scene loads, where it also fixes the play's clock
+(`Time.captureFramerate`): the AutoPlay drop-in and the mobile template's window leave the frame rate and the window
+to whoever fixed it, with no flag of the checker's. A game whose start's own files name `-taskProbe` (an older
+template's drop-ins read it; `seeds.names_flag`) is given `-taskProbe <copy>\Logs\TaskProbe\play_spec.json` before its
+play args as before, so it plays as it did.
 
 A mobile game's play asks for the phone's size instead (`-screen-width 1080 -screen-height 1920`, or 1920 and 1080).
 Unity holds a window to the display's size, so on a display lower than the phone the player starts smaller (measured:
@@ -977,7 +1015,7 @@ frame.
 It runs with the checker's own Python and the player `Build/TaskProbe/Game.exe`, where the build was asked to put it
 (never a path the build's result names: the game's own editor code runs during the build and could write any), through
 `unity-heavy.ps1 -Label "task-check play <commit[:12]>" -Gpu` when the machine has the limiter (a GPU slot), with a
-timeout of the play's seconds and 300 s (the Lab's grader's limit, start-up included; `--timeout`, 1800 s, when that
+timeout of the play's seconds and 300 s (the grader's limit, start-up included; `--timeout`, 1800 s, when that
 is shorter: `check.play_timeout`) plus the play's waits, counted from when the job starts. `desk.py` starts the player on
 a Windows desktop of its own (`WinSta0\TaskProbe`, made when it isn't there), in a job object that kills it and
 everything it started when `desk.py` goes, and exits with the player's exit code: 0 when the play ended (once
@@ -1020,7 +1058,7 @@ station to make its desktop on: it exits 1 with a line `desk.py: ...` and the pl
 `<Unity.exe>` is the one that opens the copy (`ugfroot.unity_editor`; the same for the start and the reference of a
 task: "The editor a copy is opened with" above), through
 `unity-heavy.ps1 -Label "task-check build <commit[:12]>"` when the machine has it, with a timeout of `--build-timeout`
-(1800 s at most, the Lab's grader's limit for a build). The request (the reference's; a copy built for several tasks of a run lists every scene asked of it so far,
+(1800 s at most, the grader's limit for a build). The request (the reference's; a copy built for several tasks of a run lists every scene asked of it so far,
 and a build that failed serves only the scenes it was given: `check.Built`):
 
 ```json
@@ -1077,7 +1115,7 @@ the order the build writes):
   `PlayerSettings.SetStaticBatchingForPlatform`); no managed code stripping (the probe reads by reflection engine
   members the game never calls, which the linker removes: measured at High). Then a Windows x64 player (on a Linux editor a Linux x64 one,
   `Game.x86_64` in the same folder: the player is the build machine's own, since that machine plays it; the factory's
-  machines are Windows, the Lab's check machines Linux),
+  machines are Windows, the grader's check machines Linux),
   `BuildOptions.None`, not a development build (no watermark on the frame). The window (windowed, 960x540; a mobile game's: the phone's size, without a frame) and the
   player log come from the play's command line alone (`-screen-fullscreen 0 -screen-width 960 -screen-height 540`,
   `-logFile`), and the probe sets `Application.runInBackground`. The game's assets and code are untouched by the probe;
@@ -1162,7 +1200,7 @@ files, which Unity makes in the copy.
   (`TASKPROBE_INPUTSYSTEM`, `TASKPROBE_UGUI`, `TASKPROBE_TMP`, `TASKPROBE_URP`, `TASKPROBE_PHYSICS` and the like); the
   VFX Graph and URP decals are read by reflection. So a project without one of them still compiles it, and a measure
   whose part the project lacks has no value and says so once (section 5, `query_errors`). It does nothing unless the
-  player's command line has `-taskProbe`, and a `Probe` put on an object by hand does nothing (`Probe.Active`). Each
+  player was started for a play (`PLAY_SPEC_FILE`, or `-taskProbe` on its command line), and a `Probe` put on an object by hand does nothing (`Probe.Active`). Each
   query kind is one class, `[ProbeQuery("kind")] public sealed class XQuery : Query`, found by reflection when a play
   starts, so a new kind touches no other file.
 - `Editor/` is the assembly `TaskProbe.Editor` (`Editor/TaskProbe.Editor.asmdef`: root namespace
@@ -1226,3 +1264,92 @@ loop, and the editor's three files split one pass by concern:
   builders), `Scripts/` (game scripts), `plays/` (play specs: section 5's without `format` and `out`, each query with
   an id of its own) and a README saying what each play proves. In a test project each MonoBehaviour must be in its own
   file named after it (several in one file made the player fail to load the scene).
+
+## Optional motion tracks and agreement
+
+These measures add checks only when a task names them. Keep the instruction about the behavior a player should see;
+put selectors, tolerances and pass lines in the hidden checks. Do not require a particular physics component or a
+particular implementation. Exercise the motion in the play and leave enough time after the last disturbance.
+
+`{"probe":"track","select":{"name":"Crate"},"reduce":"free_fall"}` follows at most 16 selected bodies for the
+play. `reduce` is `free_fall` (largest airborne acceleration error as a share of gravity), `energy_gain` (largest
+passive mechanical energy rise per unit mass), `still_after` (largest displacement after the last disturbance plus
+`settle` seconds), or `jitter` (count of sustained alternating second differences above `noise`). `of` combines
+bodies with `max` (default), `min`, or `mean`; `window` limits the evidence time. `settle` defaults to 1 second.
+A disturbance means a scripted input or a change in contact count. A frame is airborne (free_fall) when the body touches nothing but other followed bodies that are themselves airborne, the play sends no input and it moves: select every body that flies together (a stack thrown as one), and a body lying still is never in flight. energy_gain starts again after a push (the body touches something that moved that tick: a second body landing on it, a car it rides). Three valid ticks are needed to read a body;
+free fall needs an airborne run of at least five ticks. A short or malformed selected body's track is not measured.
+
+The plugin records tick time, position, velocity, nearby contact count, input activity, angular velocity and mass.
+The four reducers use the first five fields; energy is per unit mass. Unity and Godot distances use metres, energy
+uses metres squared per second squared, and default jitter noise is 0.002 metres. Unreal distances use centimetres,
+energy uses centimetres squared per second squared, and default jitter noise is 0.2 centimetres. Near contacts are
+geometric observations, not a claim to expose the solver's complete contact manifold. `free_fall` and `energy_gain`
+need positive world gravity. Stillness with no remaining settling window fails; an unread track is never zero.
+
+`{"probe":"agree","a":{"probe":"ui","select":{"kind":"text","text":"^Air"},"field":"number"},
+"b":STATE_MEASURE,"tolerance":1,"lag":0}` reads whether two sampled measures agree over time. `STATE_MEASURE` is
+an ordinary scalar actor/object measure. `tolerance` is required; `lag` is a nonnegative sample count, reading b
+that many samples after a; `window` limits a's times. A missing sample on a partly readable side disagrees; a wholly
+unread side is not measured. Asset, file, screenshot, event, nested agreement, and track measures are not operands.
+
+Before accepting a check, the reference and a second correct implementation must pass it, and a deliberately
+incorrect implementation must fail it. Useful cases are constant-speed falling, energy injected on each bounce,
+slow drift after landing, visible shaking, and a fixed HUD value while its underlying state changes.
+
+## Optional support at rest
+
+`{"probe":"track","select":{"name":"Shelf*"},"reduce":"unsupported_at_rest"}` with `{"op":"==","value":0}` checks that
+what the instruction says comes to rest is held up by what is under it. It reads the seconds a selected body spends at
+rest without support. At rest means slower than 2 cm/s with no input for at least four ticks. Without support means
+any of: held in place by the game (kinematic, frozen, not simulated, gravity off, its fall locked); pinned by a joint
+or constraint to the world or to something held; nothing of its underside within 0.01 m of a collider that blocks it;
+its centre of mass more than 0.01 m outside the area its contacts span; or sunk deeper than `depth` (default 0.02 m,
+in metres) into another collider. Short slips of three ticks or fewer are ignored.
+
+Why: a game can make a stack, a dropped item or a placed prop look settled by freezing it, pinning it with a hidden
+joint, or letting it hang a little above or inside the surface. A player sees the difference as an object floating
+or clipping; the engine's physics never leaves a resting body like that.
+
+Use it only where the instruction says things fall, stack, land or rest (a crate dropped on a deck stays where it
+lands; books stacked on a shelf). Support is read from below, so do not use it on things the instruction lets lean on
+a wall, hang from a visible rope or sit in a holder. If the instruction asks for an object held or hung in place,
+add `"allow":["held"]` or `"allow":["pinned"]`; the object must then still sit on something, unless both are allowed
+and that is what the instruction describes. Select only the bodies the instruction is about.
+
+Before accepting the check, the reference must read 0, and so must a second correct build (different sizes, a
+staggered stack, a body resting near the edge of a ledge). A deliberately wrong build must fail it: an item frozen
+in mid-air, one frozen after it starts to fall, one held up by a joint to the world, or one sunk into the floor on a
+hidden collider.
+
+## Optional contact: penetration, tunnelling and gap at impact
+
+`contact` adds a check only when a task names it. Use it where the instruction asks for a contact behaviour a player
+sees: cargo rests on a bed and never sinks into it, a fast ball never passes through a wall, a hit counts only when the
+shot touches its target. Keep the instruction about that behaviour; selectors, tolerances and pass lines stay in the
+hidden checks. It reads collision shapes, which can differ from what is drawn, so never use it where the instruction
+speaks only of how something looks. It never requires a particular physics component: a body moved by script is read
+the same way.
+
+`{"probe":"contact","a":{"name":"Cargo"},"b":{"name":"Truck"},"field":"depth"}` reads, every tick, each body `a` selects (16 at most;
+a projectile spawned later is read from then on) against `b`: the bodies another select matches, or
+`{"static":true}` for every collision the physics does not move. A body's shape is its colliders (not its triggers) as the game made it,
+read even when the game turned its collision off; a body with no collision at all is read by its drawn parts' boxes,
+turned with them. `field`:
+
+- `depth` (m): the deepest penetration into a `b` shape held for 0.25 s. A tick's depth of 0.02 m or less, or 2 % of
+  the body's smallest extent, reads as 0 (an engine's resting overlap, or a landing the engine pushes back out within a few ticks), so a line such as `<= 0.02`
+  fails only a real sink.
+- `tunnel` (ticks): how often a body passed through `b` between ticks (the path of its centre from the last tick it
+  touched no `b`, after at most 2 ticks of touch, to the next tick it touches none). A bounce off `b` and a body
+  tumbling beside a surface cross nothing. Use `<= 0`.
+- `gap_at` (m): the smallest distance to `b`, less one tick's travel, around the moment its `since` event first holds
+  (from 0.25 s before the sample before it to it). A hit counted only on contact reads 0; damage dealt from 3 m off reads
+  about 3 less a tick's travel. It needs `since` (an event as a measure's `since` takes) and `b` a select, and no
+  `window`. Sample the play often (`every` 0.1) so the event is placed closely.
+
+`of` combines the bodies (default `max`; `min` for `gap_at`, the body that made the hit). `window` [t0, t1] keeps the
+ticks inside it (depth, tunnel). A malformed frame, or an event that never comes, leaves the check unread, never passed.
+Exercise the contact in the play: drop the cargo, fire the ball, fire the shot. Before accepting the check, the
+reference and a second correct build (another collider shape) must pass it, and a deliberately wrong build must fail
+it: cargo with its collision off sunk into the bed, a ball moved by script through a thin wall, damage dealt from metres
+away.
