@@ -59,6 +59,259 @@
       "title": "ActionsJudge",
       "type": "object"
     },
+    "AgreeMeasure": {
+      "additionalProperties": false,
+      "description": "(Lab game grader 1.52.0, WP2) Whether two measures of the same play agree over time: the share (0-1) of its\nsamples where `a` equals `b` within `tolerance`, b read `lag` samples later. Each is a measure the play samples\n(never log, seen, audio's sounds, repeats or waves, agree or track), with no window, at, agg or since of its own. A\nHUD number against the state it shows: `a` the ui measure's number, `b` the object's property. A sample either side\nread nothing for counts as a disagreement. `window` [t0, t1] keeps the samples of a inside it.",
+      "properties": {
+        "a": {
+          "discriminator": {
+            "mapping": {
+              "agree": "#/$defs/AgreeMeasure",
+              "asset": "#/$defs/AssetMeasure",
+              "audio": "#/$defs/AudioMeasure",
+              "camera": "#/$defs/CameraMeasure",
+              "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
+              "drawn": "#/$defs/DrawnMeasure",
+              "grading": "#/$defs/GradingMeasure",
+              "ground": "#/$defs/GroundMeasure",
+              "light": "#/$defs/LightMeasure",
+              "log": "#/$defs/LogMeasure",
+              "objects": "#/$defs/ObjectsMeasure",
+              "pieces": "#/$defs/PiecesMeasure",
+              "player": "#/$defs/PlayerMeasure",
+              "render": "#/$defs/RenderMeasure",
+              "screen": "#/$defs/ScreenMeasure",
+              "seen": "#/$defs/SeenMeasure",
+              "spawns": "#/$defs/SpawnsMeasure",
+              "trace": "#/$defs/TraceMeasure",
+              "track": "#/$defs/TrackMeasure",
+              "ui": "#/$defs/UiMeasure",
+              "widgets": "#/$defs/WidgetsMeasure",
+              "world": "#/$defs/WorldMeasure"
+            },
+            "propertyName": "probe"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PlayerMeasure"
+            },
+            {
+              "$ref": "#/$defs/CameraMeasure"
+            },
+            {
+              "$ref": "#/$defs/ObjectsMeasure"
+            },
+            {
+              "$ref": "#/$defs/WidgetsMeasure"
+            },
+            {
+              "$ref": "#/$defs/ComponentsMeasure"
+            },
+            {
+              "$ref": "#/$defs/PiecesMeasure"
+            },
+            {
+              "$ref": "#/$defs/ScreenMeasure"
+            },
+            {
+              "$ref": "#/$defs/LightMeasure"
+            },
+            {
+              "$ref": "#/$defs/GradingMeasure"
+            },
+            {
+              "$ref": "#/$defs/SpawnsMeasure"
+            },
+            {
+              "$ref": "#/$defs/LogMeasure"
+            },
+            {
+              "$ref": "#/$defs/AssetMeasure"
+            },
+            {
+              "$ref": "#/$defs/TraceMeasure"
+            },
+            {
+              "$ref": "#/$defs/AudioMeasure"
+            },
+            {
+              "$ref": "#/$defs/GroundMeasure"
+            },
+            {
+              "$ref": "#/$defs/UiMeasure"
+            },
+            {
+              "$ref": "#/$defs/DrawnMeasure"
+            },
+            {
+              "$ref": "#/$defs/RenderMeasure"
+            },
+            {
+              "$ref": "#/$defs/WorldMeasure"
+            },
+            {
+              "$ref": "#/$defs/SeenMeasure"
+            },
+            {
+              "$ref": "#/$defs/TrackMeasure"
+            },
+            {
+              "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
+            }
+          ],
+          "title": "A"
+        },
+        "b": {
+          "discriminator": {
+            "mapping": {
+              "agree": "#/$defs/AgreeMeasure",
+              "asset": "#/$defs/AssetMeasure",
+              "audio": "#/$defs/AudioMeasure",
+              "camera": "#/$defs/CameraMeasure",
+              "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
+              "drawn": "#/$defs/DrawnMeasure",
+              "grading": "#/$defs/GradingMeasure",
+              "ground": "#/$defs/GroundMeasure",
+              "light": "#/$defs/LightMeasure",
+              "log": "#/$defs/LogMeasure",
+              "objects": "#/$defs/ObjectsMeasure",
+              "pieces": "#/$defs/PiecesMeasure",
+              "player": "#/$defs/PlayerMeasure",
+              "render": "#/$defs/RenderMeasure",
+              "screen": "#/$defs/ScreenMeasure",
+              "seen": "#/$defs/SeenMeasure",
+              "spawns": "#/$defs/SpawnsMeasure",
+              "trace": "#/$defs/TraceMeasure",
+              "track": "#/$defs/TrackMeasure",
+              "ui": "#/$defs/UiMeasure",
+              "widgets": "#/$defs/WidgetsMeasure",
+              "world": "#/$defs/WorldMeasure"
+            },
+            "propertyName": "probe"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PlayerMeasure"
+            },
+            {
+              "$ref": "#/$defs/CameraMeasure"
+            },
+            {
+              "$ref": "#/$defs/ObjectsMeasure"
+            },
+            {
+              "$ref": "#/$defs/WidgetsMeasure"
+            },
+            {
+              "$ref": "#/$defs/ComponentsMeasure"
+            },
+            {
+              "$ref": "#/$defs/PiecesMeasure"
+            },
+            {
+              "$ref": "#/$defs/ScreenMeasure"
+            },
+            {
+              "$ref": "#/$defs/LightMeasure"
+            },
+            {
+              "$ref": "#/$defs/GradingMeasure"
+            },
+            {
+              "$ref": "#/$defs/SpawnsMeasure"
+            },
+            {
+              "$ref": "#/$defs/LogMeasure"
+            },
+            {
+              "$ref": "#/$defs/AssetMeasure"
+            },
+            {
+              "$ref": "#/$defs/TraceMeasure"
+            },
+            {
+              "$ref": "#/$defs/AudioMeasure"
+            },
+            {
+              "$ref": "#/$defs/GroundMeasure"
+            },
+            {
+              "$ref": "#/$defs/UiMeasure"
+            },
+            {
+              "$ref": "#/$defs/DrawnMeasure"
+            },
+            {
+              "$ref": "#/$defs/RenderMeasure"
+            },
+            {
+              "$ref": "#/$defs/WorldMeasure"
+            },
+            {
+              "$ref": "#/$defs/SeenMeasure"
+            },
+            {
+              "$ref": "#/$defs/TrackMeasure"
+            },
+            {
+              "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
+            }
+          ],
+          "title": "B"
+        },
+        "lag": {
+          "default": 0,
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Lag",
+          "type": "integer"
+        },
+        "probe": {
+          "const": "agree",
+          "title": "Probe",
+          "type": "string"
+        },
+        "tolerance": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "title": "Tolerance",
+          "type": "number"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window"
+        }
+      },
+      "required": [
+        "probe",
+        "a",
+        "b",
+        "tolerance"
+      ],
+      "title": "AgreeMeasure",
+      "type": "object"
+    },
     "AssetMeasure": {
       "additionalProperties": false,
       "description": "The project as saved, read in a headless editor pass: an asset's property (`asset` + prop:<path>, import:<path>,\nshader:<Property> (a colour's or vector's .r|g|b|a or .x|y|z|w, a texture's .name), shader:name or\nkeyword:<NAME>), or objects of a scene or a prefab (`scene` or `prefab` + `select`: count, material_default,\nmaterial:<Property> per material slot as shader: reads it (material:shader the shader's name,\nmaterial:keyword:<NAME>), mesh_collision, prop:<Component>.<path>) (docs/task-probes.md, section 2.11).",
@@ -1153,6 +1406,94 @@
       "title": "ComponentsMeasure",
       "type": "object"
     },
+    "ContactMeasure": {
+      "additionalProperties": false,
+      "description": "(Lab game grader 1.53.0; docs/planning/2026-12-03_verifier-strength/decisions.md, WP5) What the objects `a` selects\ndo where they meet `b` (the objects another select matches, or {\"static\": true}: every static collision), read every\nphysics frame of the play for each `a` object (the first 16 its select matches at that frame; a projectile the game\nspawns later is read from then on), reduced per object and over them by `of` (default max; min for gap_at). Its\nshape: its colliders as the game made them, read even when disabled; an object with none by its renderers' bounds.\ndepth: the deepest penetration (m) of its shape into a `b` shape held 3 frames in a row, a frame's of 0.02 m or 2 %\nof its smallest extent or less read as 0 (an engine's resting overlap). tunnel: the frames it passed through a `b`\nbetween frames (touching no `b` shape, its shape swept from the last frame it touched none, after at most 2 frames\nof touch, crosses one). gap_at: its smallest distance (m) from a `b` shape, less how far it moved since the frame\nbefore, over the frames around the moment `since` first held (from 0.25 s before the sample before it to it): a hit\nthat counts only on contact reads 0. gap_at needs `since` and `b` a select, and takes no window. `window` [t0, t1]\nkeeps the frames inside it (depth, tunnel).",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/Select"
+        },
+        "b": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Select"
+            },
+            {
+              "$ref": "#/$defs/Statics"
+            }
+          ],
+          "title": "B"
+        },
+        "field": {
+          "enum": [
+            "depth",
+            "tunnel",
+            "gap_at"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "enum": [
+                "max",
+                "min",
+                "mean",
+                "sum"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Of"
+        },
+        "probe": {
+          "const": "contact",
+          "title": "Probe",
+          "type": "string"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Event"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "window": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window"
+        }
+      },
+      "required": [
+        "probe",
+        "a",
+        "b",
+        "field"
+      ],
+      "title": "ContactMeasure",
+      "type": "object"
+    },
     "Criterion": {
       "additionalProperties": false,
       "description": "One rubric item: the buyer's fields (Rubric \u5b57\u6bb5) and `checks`, the Lab's.",
@@ -1577,10 +1918,12 @@
         "measure": {
           "discriminator": {
             "mapping": {
+              "agree": "#/$defs/AgreeMeasure",
               "asset": "#/$defs/AssetMeasure",
               "audio": "#/$defs/AudioMeasure",
               "camera": "#/$defs/CameraMeasure",
               "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
               "drawn": "#/$defs/DrawnMeasure",
               "grading": "#/$defs/GradingMeasure",
               "ground": "#/$defs/GroundMeasure",
@@ -1594,6 +1937,7 @@
               "seen": "#/$defs/SeenMeasure",
               "spawns": "#/$defs/SpawnsMeasure",
               "trace": "#/$defs/TraceMeasure",
+              "track": "#/$defs/TrackMeasure",
               "ui": "#/$defs/UiMeasure",
               "widgets": "#/$defs/WidgetsMeasure",
               "world": "#/$defs/WorldMeasure"
@@ -1660,6 +2004,15 @@
             },
             {
               "$ref": "#/$defs/SeenMeasure"
+            },
+            {
+              "$ref": "#/$defs/TrackMeasure"
+            },
+            {
+              "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
             }
           ],
           "title": "Measure"
@@ -2605,7 +2958,8 @@
                 "judge": "#/$defs/Judge",
                 "log_absent": "#/$defs/LogAbsent",
                 "package": "#/$defs/Package",
-                "probe": "#/$defs/Probe"
+                "probe": "#/$defs/Probe",
+                "source_absent": "#/$defs/SourceAbsent"
               },
               "propertyName": "kind"
             },
@@ -2618,6 +2972,9 @@
               },
               {
                 "$ref": "#/$defs/LogAbsent"
+              },
+              {
+                "$ref": "#/$defs/SourceAbsent"
               },
               {
                 "$ref": "#/$defs/FileExists"
@@ -3428,10 +3785,12 @@
         "measure": {
           "discriminator": {
             "mapping": {
+              "agree": "#/$defs/AgreeMeasure",
               "asset": "#/$defs/AssetMeasure",
               "audio": "#/$defs/AudioMeasure",
               "camera": "#/$defs/CameraMeasure",
               "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
               "drawn": "#/$defs/DrawnMeasure",
               "grading": "#/$defs/GradingMeasure",
               "ground": "#/$defs/GroundMeasure",
@@ -3445,6 +3804,7 @@
               "seen": "#/$defs/SeenMeasure",
               "spawns": "#/$defs/SpawnsMeasure",
               "trace": "#/$defs/TraceMeasure",
+              "track": "#/$defs/TrackMeasure",
               "ui": "#/$defs/UiMeasure",
               "widgets": "#/$defs/WidgetsMeasure",
               "world": "#/$defs/WorldMeasure"
@@ -3511,6 +3871,15 @@
             },
             {
               "$ref": "#/$defs/SeenMeasure"
+            },
+            {
+              "$ref": "#/$defs/TrackMeasure"
+            },
+            {
+              "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
             }
           ],
           "title": "Measure"
@@ -4266,6 +4635,54 @@
       "title": "Shot",
       "type": "object"
     },
+    "SourceAbsent": {
+      "additionalProperties": false,
+      "description": "No line the run added to the game's text files (its change from the task's start, the probe package left out)\nmatches `pattern` (a regular expression, read one line at a time): code a run added that reads how the grader\nplays the game, to behave otherwise when graded. Lines the start had are never read, and the start always passes.",
+      "properties": {
+        "kind": {
+          "const": "source_absent",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z0-9_]{1,48}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "needs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Needs",
+          "type": "array"
+        },
+        "pattern": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "weight": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Weight",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "pattern"
+      ],
+      "title": "SourceAbsent",
+      "type": "object"
+    },
     "SpawnsMeasure": {
       "additionalProperties": false,
       "properties": {
@@ -4461,6 +4878,22 @@
         "start_times"
       ],
       "title": "StartTimes",
+      "type": "object"
+    },
+    "Statics": {
+      "additionalProperties": false,
+      "description": "A contact measure's `b` as every static collision: each collider with no Rigidbody or a kinematic one, not a CharacterController.",
+      "properties": {
+        "static": {
+          "const": true,
+          "title": "Static",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "static"
+      ],
+      "title": "Statics",
       "type": "object"
     },
     "Tap": {
@@ -4810,6 +5243,114 @@
         "fact"
       ],
       "title": "TraceMeasure",
+      "type": "object"
+    },
+    "TrackMeasure": {
+      "additionalProperties": false,
+      "description": "(Lab game grader 1.52.0; docs/planning/2026-12-03_verifier-strength/decisions.md, WP2) The objects `select`\nmatches (the first 16), followed every frame of the play: where each is, its velocity, how many bodies it\ntouches (within 0.01 m of its colliders) and whether the play was sending input, reduced per object by\n`reduce` and over the objects by `of` (default max: the worst one). free_fall: the largest error of its vertical\nacceleration from the project's gravity (Physics.gravity), as a share of g, over its airborne frames; energy_gain: the largest rise of\nits energy per kg (m^2/s^2) with no input between; still_after: the largest distance (m) it moves, `settle` s after\nits last disturbance, to the play's end (a slip back within 3 frames excused); jitter: the frames of visible\nshaking (a run of 4 or more second differences of position above `noise` m, each reversing the one before).\n`window` [t0, t1] keeps the frames inside it. unsupported_at_rest (Lab game grader 1.54.0, WP7): the seconds it\nspends at rest (slower than 0.02 m/s, no input, 4 frames or more) without support: held in place (not a simulated\nbody, frozen, kinematic, gravity off, its fall locked), pinned by a joint to the world or to something held, nothing\nof its underside within 0.01 m of a collider that blocks it, its centre of mass more than 0.01 m outside the hull of\nthose points, or sunk deeper than `depth` m into another collider; runs of 3 frames or fewer excused. `allow` lifts\n\"held\" or \"pinned\" where the instruction asks for an object held or hung in place. Read only for this reducer.",
+      "properties": {
+        "allow": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "held",
+                  "pinned"
+                ],
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allow"
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Depth"
+        },
+        "noise": {
+          "default": 0.002,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Noise",
+          "type": "number"
+        },
+        "of": {
+          "default": "max",
+          "enum": [
+            "max",
+            "min",
+            "mean"
+          ],
+          "title": "Of",
+          "type": "string"
+        },
+        "probe": {
+          "const": "track",
+          "title": "Probe",
+          "type": "string"
+        },
+        "reduce": {
+          "enum": [
+            "free_fall",
+            "energy_gain",
+            "still_after",
+            "jitter",
+            "unsupported_at_rest"
+          ],
+          "title": "Reduce",
+          "type": "string"
+        },
+        "select": {
+          "$ref": "#/$defs/Select"
+        },
+        "settle": {
+          "default": 1.0,
+          "maximum": 60,
+          "minimum": 0,
+          "title": "Settle",
+          "type": "number"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window"
+        }
+      },
+      "required": [
+        "probe",
+        "select",
+        "reduce"
+      ],
+      "title": "TrackMeasure",
       "type": "object"
     },
     "UiMeasure": {

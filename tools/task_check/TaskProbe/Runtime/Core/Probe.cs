@@ -74,6 +74,7 @@ namespace TaskProbe
 
         /// <summary>Play time, seconds.</summary>
         public double Elapsed => frames / (double)Fps;
+        public bool Acting => inputs != null && inputs.Acting(Elapsed);
 
         // ---------------------------------------------------------------- start
 
@@ -564,6 +565,14 @@ namespace TaskProbe
                 try { q.Frame(1f / Fps); }
                 catch (Exception e) { Failed(q.Kind + " " + q.Id + ": {0} in Frame", e); }
             }
+        }
+
+        void FixedUpdate()
+        {
+            if (!started || done || !counted) return;
+            foreach (var q in queries)
+                try { q.PhysicsFrame(Time.fixedDeltaTime); }
+                catch (Exception e) { Failed(q.Kind + " " + q.Id + ": {0} in PhysicsFrame", e); }
         }
 
         // ---------------------------------------------------------------- the frame, after the game's scripts
