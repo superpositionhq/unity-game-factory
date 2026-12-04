@@ -100,6 +100,11 @@ def set_tasks(repo, tasks, extra=None):
         entries.append(f'100644 blob {blob}\t{name}.json')
     sub = git(repo, 'mktree', input=''.join(e + '\n' for e in entries).encode())
     root_entries = [f'040000 tree {sub}\tTasks']
+    # These untagged fixtures were written before the strength cutoff, even when tested later.
+    rows = ''.join(workflow_row(i, op='task.write', target=f'Tasks/{name}.json') + '\n'
+                   for i, name in enumerate(tasks, 1))
+    workflow = git(repo, 'hash-object', '-w', '--stdin', input=rows.encode())
+    root_entries.append(f'100644 blob {workflow}\ttasks-workflow.jsonl')
     readme = git(repo, 'hash-object', '-w', '--stdin', input=b'# Tasks\n')
     root_entries.append(f'100644 blob {readme}\tREADME.md')
     root = git(repo, 'mktree', input=('\n'.join(root_entries) + '\n').encode())
