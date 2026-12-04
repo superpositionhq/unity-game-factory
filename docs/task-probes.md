@@ -1699,6 +1699,11 @@ appears) is an **event**: an object of `measure` (a measure), `expect` (an `op` 
   makes the moment (the input at 2 s, read at 3 s). _(why: a fixed second picks a moment of one build; another correct
   build reaches it earlier or later and is read at the wrong time)_
 
+### 2.24 Scene composition pilot (not available for ordinary tasks)
+
+The seven scene measures are reserved for Researcher pilot tasks until WP8 adds calibrated content-review
+support. Their field reference and examples are kept in `docs/pilots/`, outside the default writing guidance.
+
 ## 3. What gates, and how a probe fails
 
 - **At least one required probe.** Every task has at least one `probe` check with `"required": true` (the default);
