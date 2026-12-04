@@ -123,7 +123,8 @@ def clean_codex_home(folder, user_home=None):
     shutil.copy2(real / "auth.json", folder / "auth.json")
     rows = []
     for skills in (home / ".agents" / "skills", real / "skills"):
-        for found in sorted(skills.glob("*/SKILL.md")) if skills.is_dir() else []:
+        # Codex finds a skill at any depth, so a backup folder of old copies counts too.
+        for found in sorted(skills.glob("**/SKILL.md")) if skills.is_dir() else []:
             path = json.dumps(os.path.realpath(found), ensure_ascii=False)  # a TOML basic string: a path may hold a '
             rows.append(f"[[skills.config]]\npath = {path}\nenabled = false\n")
     (folder / "config.toml").write_text("\n".join(rows), encoding="utf-8")
