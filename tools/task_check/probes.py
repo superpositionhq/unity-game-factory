@@ -628,14 +628,35 @@ def missed(probe, play=None):
     if not isinstance(rows, list):
         return None
     allowed = allowed_clicks(play)
+    touches = allowed_touches(play)
     return [r for r in rows if isinstance(r, dict) and r.get("kind") != "shot"
             and not (r.get("kind") == "click" and _count(r.get("t"))
                      and any(abs(r["t"] - t) < 1e-6 and r.get("target") == widget and r.get("why") == why
-                             for t, widget, why in allowed))]
+                             for t, widget, why in allowed))
+            and not (r.get("kind") in ("tap", "drag") and _count(r.get("t")) and _excused_touch(r, touches))]
 
 
 NOT_SHOWN = "no visible button matches it"  # the probe's why for a click no button took (an `optional` click's)
 DISABLED = "shown but disabled"  # its why for a click whose button is shown but disabled (a `disabled` click's)
+NO_WIDGET = "no visible widget matches it"  # its why for a touch whose widget isn't shown (an `optional` touch's)
+
+
+def allowed_touches(play):
+    """[(kind, t, widget, optional, disabled)] of every tap and drag of task play `play` on a widget (Lab game grader
+    1.50.3): a miss of one is allowed only when every touch of that kind, time and widget is marked for its why."""
+    found = play.get("inputs") if isinstance(play, dict) else None
+    return [("tap" if "tap" in i else "drag", float(i["t"]), s["widget"], bool(i.get("optional")),
+             bool(i.get("disabled")))
+            for i in found or [] if isinstance(i, dict) and ("tap" in i or "drag" in i)
+            for s in ([i["tap"]] if "tap" in i else i["drag"] if isinstance(i["drag"], list) else [])
+            if isinstance(s, dict) and isinstance(s.get("widget"), str)]
+
+
+def _excused_touch(row, touches):
+    same = [(optional, disabled) for kind, t, widget, optional, disabled in touches
+            if kind == row["kind"] and widget == row.get("target") and abs(t - row["t"]) < 1e-6]
+    return bool(same) and all((optional and row.get("why") == NO_WIDGET) or (disabled and row.get("why") == DISABLED)
+                              for optional, disabled in same)
 
 
 def allowed_clicks(play):
