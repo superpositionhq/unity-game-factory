@@ -6,7 +6,7 @@ skill ([skills/unity-write-tasks/SKILL.md](../skills/unity-write-tasks/SKILL.md)
 every rule below that can be checked without running the game.
 
 **Pass/fail is deterministic.** A task's outcomes are decided by checks the checker computes from the running game
-or from the project: `build`, `boot`, `log_absent`, `source_absent` (no line a solution added to the game's text files matches a pattern) and `probe`, and nothing is graded from pixel statistics of the
+or from the project: `build`, `boot`, `log_absent`, `source_absent` (no line a solution added to the game's text files matches a pattern) and `probe` (its `contact` measure, Lab game grader 1.53.0, reads penetration, tunnelling and the gap at an impact from colliders every tick: the write-tasks skill, "Optional contact"), and nothing is graded from pixel statistics of the
 game's frames except one: the frame's mean luminance (`screen`, section 2.15), whose threshold is always calibrated or
 relative to the start, so the same machine measures both sides. Judges (`judge`, `code_judge`) are quality checks,
 `"required": false`, but for the one look judge the unity-write-tasks skill requires whenever the brief asks for a look

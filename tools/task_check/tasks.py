@@ -17,7 +17,8 @@ REFS = ("tasks", "origin/tasks")  # where a game's tasks live (validate-game.py 
 STILL_WORKS = "still_works"  # the milestone of what a task must leave working (unity-write-tasks section 5)
 SCENE = ("frame", "sight", "clearance", "overlap", "spacing", "coverage", "silhouette")  # scene composition (Lab 1.52.0)
 RUNTIME = ("player", "camera", "objects", "widgets", "components", "pieces", "screen", "light", "grading", "spawns",
-           "log", "audio", "ground", "ui", "drawn", "render", "world", "track", "agree", *SCENE)
+           "log", "audio", "ground", "ui", "drawn", "render", "world", "track", "agree", "contact",
+           *SCENE)
 SAMPLED = ("player", "camera", "objects", "widgets", "components", "pieces", "screen", "light", "grading", "spawns",
            "audio", "ground", "ui", "drawn", "render", "world", *SCENE)
 AUDIO_STARTED = ("started", "started_audible")  # counted per sample's interval, summed by default (as spawns)
@@ -215,6 +216,12 @@ def measure(m):
         out.setdefault("window", None)
         out.setdefault("settle", 1.0)
         out.setdefault("noise", 0.002)
+    elif kind == "contact":  # (Lab game grader 1.53.0) its a bodies read against b every tick
+        out["a"] = select(out["a"])
+        out["b"] = {"static": True} if out["b"].get("static") else select(out["b"])
+        out.setdefault("of", None)
+        out.setdefault("window", None)
+        out["since"] = event(out["since"]) if out.get("since") is not None else None
     elif kind == "agree":  # (1.52.0) two sampled measures read together
         out["a"], out["b"] = measure(out["a"]), measure(out["b"])
         out.setdefault("lag", 0)

@@ -1610,7 +1610,7 @@ class Schema(unittest.TestCase):
     KINDS = ('player', 'objects', 'components', 'widgets', 'camera', 'light', 'grading', 'spawns', 'log', 'asset',
              'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world',
              'frame', 'sight', 'clearance', 'overlap', 'spacing', 'coverage', 'silhouette')   # the probe kinds (contract section 2)
-    GRADER_KINDS = ('seen', 'track', 'agree')   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
+    GRADER_KINDS = ('seen', 'track', 'agree', 'contact')   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
     MEASURE = {kind: ref.split('/')[-1]
                for kind, ref in S['$defs']['Probe']['properties']['measure']['discriminator']['mapping'].items()}
     SHAPE = {kind: ref.split('/')[-1]   # the check kinds' definitions
