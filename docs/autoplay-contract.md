@@ -103,9 +103,11 @@ draws "Development Build" on its frames.
 | `-autoplayAllowInput` | debugging only: real devices stay enabled and the drop-in leaves the cursor to the game | off |
 | `-autoplayWatchdog <s>` | exit watchdog: the process is ended if still alive `<s>` after `maxSeconds` from go (section 3, step 8); 0 = off | 120 |
 
-In a task check's play (a player started with `-taskProbe`, [task-probes.md](task-probes.md)) a task's `play_args` may
-hold `-autoplay`: the bot then plays while the probe watches. The probe owns the window and the frame rate there, so
-the drop-in leaves both alone, and `-goTimeout` defaults to 0.
+In a task check's play ([task-probes.md](task-probes.md)) a task's `play_args` may hold `-autoplay`: the bot then
+plays while the probe watches. The probe owns the window and the frame rate there, so the drop-in leaves both alone,
+and `-goTimeout` defaults to 0. The drop-in knows such a play by the engine's own state: the play's clock is already
+fixed (`Time.captureFramerate` above 0) when its boot runs, before the first scene. It reads no flag of the
+checker's.
 
 ## 2. Display and timing (enforced by the drop-in)
 

@@ -108,15 +108,37 @@ instead), normalised to (-180, 180]; a positive `pitch` looks down.
     on nothing else's (see "Saved data" below). When it names two, one of them runs after the other through its own
     `after` (listed in either order), or the validator refuses the task: a play without `after` clears the saved data
     when it starts. A writer must have saved before its play's time is up: the play ends by ending the process, so
-    `OnApplicationQuit` is not run (PlayerPrefs set without `PlayerPrefs.Save()` are saved for it).
+    `OnApplicationQuit` is not run (PlayerPrefs set without `PlayerPrefs.Save()` are saved for it); a first session
+    (`continues`) quits as a player's game quits instead.
   - `fresh` (optional, `true`): the play starts with the game's saved data cleared, as every play without `after`
     does; say it on a play whose check needs a first run (no save, default settings). Never with `after`: the
     validator refuses both.
-  - Unreal's `continues` and `attended` are not in a Unity task, and the validator refuses them, as the Lab's Unity
-    grader does. Every Unity play is its own launch of the player, so a play with `after` already is a later session
-    on what the plays it names saved, and a chain of them (a play after one that is after another) plays its sessions
-    earliest first. No play is launched with a flag a game could read as an automated run (never `-batchmode` or
-    `-nographics`; see `args`), so every play is already launched as a player launches the game.
+  - `continues` (optional), **sessions**: the task play whose session this one continues, for an ask about what the
+    game keeps across a quit and a start again (a best score, saved settings, a checkpoint, a slot):
+    `{"name": "second_day", "seconds": 8, "continues": "first_day"}`. On each side the checker clears the saved data
+    (the persistent data folder and PlayerPrefs), plays the named play as a first session (one screenshot, no
+    measures) that quits as a player's game quits (`Application.Quit`: the game's `OnApplicationQuit` runs), then
+    launches this play as a new process on what the first session left. A play may continue one that continues
+    another, 4 sessions at most, the earliest on cleared saved data. A first session is clean when it ran its time
+    out, or the game quit by its own action (the probe ended at the game's shutdown, exit 0, no crash); one that isn't
+    fails every check of the continuing play, and on the reference it is the task's error, as is a reference whose
+    first session left no saved data. Never with `after` or `fresh`; the play it names runs after no play; no play
+    names a continuing play in its own `after`. A game that saves only on a menu action needs that action in the first
+    session's inputs.
+  - `first_on_start` (optional, `true` only, with `continues`): the sessions it continues are played on the game as
+    the task began (the start), and the saved data they left is what this play starts from on every side: an ask
+    about loading saves an older version of the game wrote. Never when the start doesn't build.
+  - `saves` (optional): the saved data as the play finds it at its launch, after whatever its `continues`, `after` or
+    `fresh` left: `"unreadable"`, each file of the persistent data folder overwritten with a line that is no save (as
+    long as it was, 64 bytes at least), and each PlayerPrefs string so too (a PlayerPrefs number has no unreadable
+    form and is left); `"unwritable"`, the folder, its files and PlayerPrefs closed to writes for the play, so every
+    save the game tries fails, and open again after it:
+    `{"name": "broken_slot", "seconds": 8, "continues": "first_day", "saves": "unreadable"}`.
+  - `attended` is Unreal's alone and not in a Unity task: no play is launched with a flag a game could read as an
+    automated run (never `-batchmode` or `-nographics`; see `args`), so every play is already launched as a player
+    launches the game. The probe's spec is handed to the player in an environment variable it clears before the
+    first scene loads, so nothing on the command line says the game is played for a check (a game whose start names
+    the probe's older `-taskProbe` flag still gets it, as its own drop-ins read it).
   - `scene` (optional): the scene this play opens instead of the task's `play_scene` (`null`: the game's first build
     scene). Like `play_scene`, it is the scene's own project path (`Assets/Scenes/Arena.unity`): the validator refuses
     one with a `.` or `..` part or an empty part (`//`, or a `/` at its end).

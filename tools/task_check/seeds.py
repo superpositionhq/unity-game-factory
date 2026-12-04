@@ -197,6 +197,18 @@ SAVES = re.compile(r"TaskProbe[._][0-9a-f]{12}")  # the only names forget_saves 
 ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 
+OLD_FLAG = "-taskProbe"  # the probe's flag on an older game's command line (its own drop-ins read it)
+
+
+def names_flag(repo, commit):
+    """Whether the game's start (`commit` of `repo`) names OLD_FLAG in any of its files (git grep, any case; the
+    probe's own folder left out): such a game's own drop-ins read it, so its plays keep it on the command line, as
+    every play had it before. True when git can't say."""
+    found = subprocess.run(["git", "-C", str(repo), "grep", "-q", "-I", "-i", "-F", "-e", OLD_FLAG, commit, "--", ".",
+                            f":(exclude){PROBE}"], capture_output=True, check=False)
+    return found.returncode != 1
+
+
 def saves_company(project):
     """The company name the probe's build gives a scratch copy's player (TaskProbe/Editor/Build.cs `Tag`): "TaskProbe."
     and 12 hex digits of the sha256 of its folder, the ASCII letters lower-cased (those only: Python and Unity's Mono
