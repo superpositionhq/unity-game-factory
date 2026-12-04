@@ -1725,7 +1725,7 @@ Colliders); spacing reads places; coverage reads light. Every one is sampled lik
   or capsule collider is read exactly; a mesh collider as its mesh's box.
 - **`overlap`** `{"probe": "overlap", "select": S, "depth": 0.02, "field": "pairs" | "deepest"}`: of the objects the
   select matches, `pairs` counts the pairs that sink into each other deeper than `depth` m (default 0.02); `deepest`
-  is how deep the deepest pair sinks (m, 0 when none touch). An object under another matched object is part of it.
+  is how deep the deepest pair sinks (m, 0 when none touch). An object under another matched object is part of it. No value without readable collision or past 200 pairs; split larger selections into sets of at most 20 objects.
 - **`spacing`** `{"probe": "spacing", "select": S, "field": F}` by the objects' places: `nn_min`, `nn_max`,
   `nn_mean` (m, each one's distance to its nearest neighbour); `nn_spread` (the spread of those distances over their
   mean: 0 evenly spaced, whatever the spacing); `span` (m, the two furthest apart); `mirror` with `"plane": {"axis":

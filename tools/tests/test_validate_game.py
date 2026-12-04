@@ -1608,7 +1608,8 @@ def probe_check(measure, play='look', expect=None):
 class Schema(unittest.TestCase):
     S = vg.SCHEMAS['game-task']
     KINDS = ('player', 'objects', 'components', 'widgets', 'camera', 'light', 'grading', 'spawns', 'log', 'asset',
-             'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world')   # the probe kinds (contract section 2)
+             'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world',
+             'frame', 'sight', 'clearance', 'overlap', 'spacing', 'coverage', 'silhouette')   # the probe kinds (contract section 2)
     GRADER_KINDS = ('seen',)   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
     MEASURE = {kind: ref.split('/')[-1]
                for kind, ref in S['$defs']['Probe']['properties']['measure']['discriminator']['mapping'].items()}
@@ -1695,6 +1696,18 @@ class Schema(unittest.TestCase):
         extra = {'objects': {'select': {'component': 'Enemy'}}, 'components': {'select': {'component': 'Light'}},
                  'widgets': {'select': {'component': 'Slider'}}, 'spawns': {'component': 'Projectile'},
                  'light': {'point': {'xyz': [0, 1, 0]}}, 'log': {'pattern': 'Error'}, 'asset': {'asset': 'Assets/x.mat'}}
+        scene_fields = {
+            'frame': ['on_screen', 'area', 'offset', 'third', 'occluded'], 'sight': ['clear'],
+            'clearance': ['distance'], 'overlap': ['pairs', 'deepest'],
+            'spacing': ['nn_min', 'nn_max', 'nn_mean', 'nn_spread', 'span', 'mirror', 'inside'],
+            'coverage': ['share', 'min', 'mean'], 'silhouette': ['drawn', 'area', 'inside', 'aspect']}
+        good.update(scene_fields)
+        bad.update({kind: ['invalid_field'] for kind in scene_fields})
+        extra.update({kind: {'select': {'tag': 'piece'}} for kind in
+                      ('frame', 'overlap', 'spacing', 'silhouette')})
+        extra.update({'sight': {'from': {'xyz': [0, 0, 0]}, 'to': {'tag': 'piece'}},
+                      'clearance': {'select': {'tag': 'piece'}, 'to': {'tag': 'road'}},
+                      'coverage': {'box': [0, 0, 10, 10], 'height': 1}})
         self.assertEqual(sorted(self.MEASURE), sorted(self.KINDS + self.GRADER_KINDS))
         self.assertEqual((sorted(good), sorted(bad)), (sorted(self.KINDS), sorted(self.KINDS)))
 
