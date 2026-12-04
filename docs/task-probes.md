@@ -2020,7 +2020,7 @@ task is void.
   clip, so no `sound` select finds it by the one-shot's name: read `level` (calibrated or relative to the start) in a
   play that hears it, or select its source by `owner`.
 
-## Consecutive frames
+### 2.30 `frames`: consecutive rendered frames
 
 A `frames` measure reads the drawn frame on each rendered frame from `from` seconds until it has
 `count` frames (default 120). The `rect` covers a normalized viewport region [left, top, right, bottom].

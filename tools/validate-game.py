@@ -2226,13 +2226,13 @@ def check_task(rep, a, label, t, game, has_commit):
     retired = retired_checks(t)
     if retired:
         rep.error(a, f'{label}: check(s) {retired}: `actions_judge` checks and `trace` probes are retired: remove it '
-                     f'(the grader\'s grader gives a task with a trace probe reward 0 on every run and fails an '
+                     f'(the grader gives a task with a trace probe reward 0 on every run and fails an '
                      f'actions_judge check on every run) (unity-write-tasks section 5)')
     for e in look_judge_errors(t):
         rep.error(a, f'{label}: {e} (unity-write-tasks section 5)')
     packaged = package_checks(t)
     if packaged:
-        rep.error(a, f'{label}: check(s) {packaged}: a Unity task carries no `package` check: the grader\'s Unity grader '
+        rep.error(a, f'{label}: check(s) {packaged}: a Unity task carries no `package` check: the Unity grader '
                      'can\'t package a game and fails it on every run, so no solution passes it: remove it (a repair, '
                      'never easing; an ask it stood for gets its own probe) (unity-write-tasks section 5)')
     seen_probes = [c.get('name') for m in t.get('milestones') or [] if isinstance(m, dict)

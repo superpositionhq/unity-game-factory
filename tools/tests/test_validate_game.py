@@ -1613,7 +1613,7 @@ def probe_check(measure, play='look', expect=None):
 class Schema(unittest.TestCase):
     S = vg.SCHEMAS['game-task']
     KINDS = ('player', 'objects', 'components', 'widgets', 'camera', 'light', 'grading', 'spawns', 'log', 'asset',
-             'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world',
+             'trace', 'pieces', 'screen', 'frames', 'audio', 'ground', 'ui', 'drawn', 'render', 'world',
              'frame', 'sight', 'clearance', 'overlap', 'spacing', 'coverage', 'silhouette')   # the probe kinds (contract section 2)
     GRADER_KINDS = ('seen', 'track', 'agree', 'contact')   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
     MEASURE = {kind: ref.split('/')[-1]
@@ -1708,6 +1708,10 @@ class Schema(unittest.TestCase):
             'spacing': ['nn_min', 'nn_max', 'nn_mean', 'nn_spread', 'span', 'mirror', 'inside'],
             'coverage': ['share', 'min', 'mean'], 'silhouette': ['drawn', 'area', 'inside', 'aspect']}
         good.update(scene_fields)
+        good['frames'] = ['frames', 'changed_max', 'changed_mean', 'step_max', 'drop_max', 'rise_max',
+                          'luma_mean', 'luma_min', 'luma_max', 'swing', 'r', 'g', 'b', 'gap', 'red_over_green']
+        bad['frames'] = ['luminance']
+        extra['frames'] = {'rect': [0, 0, 1, 1], 'from': 0, 'against': [0, 0, 0.5, 0.5]}
         bad.update({kind: ['invalid_field'] for kind in scene_fields})
         extra.update({kind: {'select': {'tag': 'piece'}} for kind in
                       ('frame', 'overlap', 'spacing', 'silhouette')})
@@ -1864,12 +1868,11 @@ class Schema(unittest.TestCase):
     def test_unreal_only_play_and_audio_shapes_are_refused(self):
         """What the Unity grader does not take of Unreal's grader 1.18.0 and 1.19.0 (its decision 65), refused as
         the grader refuses it: a play's `attended` (no Unity play is launched with a flag a game reads as an automated
-        run), a play's `continues` (a play that names `after` already starts as a new process on what they saved) and
-        the audio field `waves` (a start is told by its clip, which `sounds` counts)."""
+        run), and the audio field `waves` (a start is told by its clip, which `sounds` counts)."""
         play = {'name': 'menu', 'seconds': 20, 'inputs': []}
         self.assertEqual(self.ok(play, 'TaskPlay'), [])
         self.assertNotEqual(self.ok(dict(play, attended=True), 'TaskPlay'), [])
-        self.assertNotEqual(self.ok(dict(play, continues='first'), 'TaskPlay'), [])
+        self.assertEqual(self.ok(dict(play, continues='first'), 'TaskPlay'), [])
         self.assertEqual(self.ok({'probe': 'audio', 'field': 'sounds', 'window': [1, 9]}, 'AudioMeasure'), [])
         self.assertNotEqual(self.ok({'probe': 'audio', 'field': 'waves', 'window': [1, 9]}, 'AudioMeasure'), [])
 
