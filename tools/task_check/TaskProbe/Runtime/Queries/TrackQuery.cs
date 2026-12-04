@@ -1,5 +1,7 @@
 // Opt-in body tracks, sampled on the physics clock. Each sample drains the frames since the previous sample.
-// Row: [t, x, y, z, vx, vy, vz, contacts, input, wx, wy, wz, mass]. Metres, seconds and radians.
+// Row: [t, x, y, z, vx, vy, vz, contacts, input, wx, wy, wz, mass, supported, pushed]. Metres, seconds and radians.
+// supported: it touches a collider that isn't one of the objects followed, or a followed object that does (a stack
+// flying together is unsupported); pushed: it touches something that moved this tick.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -11,6 +13,9 @@ namespace TaskProbe
     {
         const int MaxBodies = 16;
         const float Margin = 0.01f;
+        const float Moved = 0.001f;  // m: a touched collider that moved this far since the tick before pushes
+        const float Moving = 0.05f;  // m/s: a touched rigidbody this fast pushes
+        Dictionary<int, Vector3> was = new Dictionary<int, Vector3>();  // a touched collider's place at the tick before
         Sel select;
         sealed class Body
         {
@@ -39,6 +44,34 @@ namespace TaskProbe
             if (bodies.Count == 0)
                 foreach (var go in Find.Objects(select, MaxBodies, out _))
                     bodies.Add(new Body { Go = go, Id = go.name + "#" + go.GetInstanceID() });
+            // what each followed object touches, and which of them are held up (through followed objects that are)
+            var touched = new Dictionary<Body, List<Collider>>();
+            foreach (var body in bodies)
+                if (body.Go != null && body.Go.activeInHierarchy) touched[body] = Touching(body.Go);
+            Body OwnerOf(Collider c)
+            {
+                foreach (var b in touched.Keys)
+                    if (c.transform.IsChildOf(b.Go.transform)) return b;
+                return null;
+            }
+            var held = new HashSet<Body>();
+            foreach (var kv in touched)
+                foreach (var c in kv.Value)
+                    if (OwnerOf(c) == null) held.Add(kv.Key);
+            for (var grew = true; grew;)
+            {
+                grew = false;
+                foreach (var kv in touched)
+                    if (!held.Contains(kv.Key) && kv.Value.Exists(c => OwnerOf(c) is Body o && o != kv.Key && held.Contains(o)))
+                    {
+                        held.Add(kv.Key);
+                        grew = true;
+                    }
+            }
+            var now = new Dictionary<int, Vector3>();
+            foreach (var list in touched.Values)
+                foreach (var c in list)
+                    now[c.GetInstanceID()] = c.transform.position;
             foreach (var body in bodies)
             {
                 var go = body.Go;
@@ -50,17 +83,39 @@ namespace TaskProbe
                 var angular = rb != null ? rb.angularVelocity : Vector3.zero;
                 body.Last = pos;
                 body.HasLast = true;
+                var pushed = touched[body].Exists(c => Moved_(c, now));
                 body.Frames.Add(new object[] { clock, (double)pos.x, (double)pos.y, (double)pos.z,
-                    (double)vel.x, (double)vel.y, (double)vel.z, (double)Contacts(go), Probe.Acting ? 1.0 : 0.0,
-                    (double)angular.x, (double)angular.y, (double)angular.z, rb != null ? (object)(double)rb.mass : null });
+                    (double)vel.x, (double)vel.y, (double)vel.z, (double)Contacts(touched[body]), Probe.Acting ? 1.0 : 0.0,
+                    (double)angular.x, (double)angular.y, (double)angular.z, rb != null ? (object)(double)rb.mass : null,
+                    held.Contains(body) ? 1.0 : 0.0, pushed ? 1.0 : 0.0 });
             }
+            was = now;
 #endif
         }
 
 #if TASKPROBE_PHYSICS
-        static int Contacts(GameObject go)
+        /// <summary>Whether a touched collider moved this tick: its rigidbody's own velocity, else its place since the
+        /// tick before.</summary>
+        bool Moved_(Collider c, Dictionary<int, Vector3> now)
+        {
+            var rb = c.attachedRigidbody;
+            if (rb != null && !rb.isKinematic && rb.linearVelocity.magnitude > Moving) return true;
+            var id = c.GetInstanceID();
+            return was.TryGetValue(id, out var before) && now.TryGetValue(id, out var at) && (at - before).magnitude > Moved;
+        }
+
+        /// <summary>How many things the touched colliders are: each rigidbody once, each other collider once.</summary>
+        static int Contacts(List<Collider> touched)
         {
             var seen = new HashSet<int>();
+            foreach (var other in touched)
+                seen.Add(other.attachedRigidbody != null ? other.attachedRigidbody.GetInstanceID() : other.GetInstanceID());
+            return seen.Count;
+        }
+
+        static List<Collider> Touching(GameObject go)
+        {
+            var seen = new List<Collider>();
             foreach (var own in go.GetComponentsInChildren<Collider>())
             {
                 if (!own.enabled || own.isTrigger || !own.gameObject.activeInHierarchy) continue;
@@ -72,10 +127,10 @@ namespace TaskProbe
                         || Physics.GetIgnoreLayerCollision(own.gameObject.layer, other.gameObject.layer)) continue;
                     var point = other.ClosestPoint(bounds.center);
                     if ((point - own.ClosestPoint(point)).sqrMagnitude > Margin * Margin) continue;
-                    seen.Add(other.attachedRigidbody != null ? other.attachedRigidbody.GetInstanceID() : other.GetInstanceID());
+                    if (!seen.Contains(other)) seen.Add(other);
                 }
             }
-            return seen.Count;
+            return seen;
         }
 #endif
 
