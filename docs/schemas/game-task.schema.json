@@ -5247,8 +5247,43 @@
     },
     "TrackMeasure": {
       "additionalProperties": false,
-      "description": "(Lab game grader 1.52.0; docs/planning/2026-12-03_verifier-strength/decisions.md, WP2) The objects `select`\nmatches (the first 16), followed every frame of the play: where each is, its velocity, how many bodies it\ntouches (within 0.01 m of its colliders) and whether the play was sending input, reduced per object by\n`reduce` and over the objects by `of` (default max: the worst one). free_fall: the largest error of its vertical\nacceleration from the project's gravity (Physics.gravity), as a share of g, over its airborne frames; energy_gain: the largest rise of\nits energy per kg (m^2/s^2) with no input between; still_after: the largest distance (m) it moves, `settle` s after\nits last disturbance, to the play's end (a slip back within 3 frames excused); jitter: the frames of visible\nshaking (a run of 4 or more second differences of position above `noise` m, each reversing the one before).\n`window` [t0, t1] keeps the frames inside it.",
+      "description": "(Lab game grader 1.52.0; docs/planning/2026-12-03_verifier-strength/decisions.md, WP2) The objects `select`\nmatches (the first 16), followed every frame of the play: where each is, its velocity, how many bodies it\ntouches (within 0.01 m of its colliders) and whether the play was sending input, reduced per object by\n`reduce` and over the objects by `of` (default max: the worst one). free_fall: the largest error of its vertical\nacceleration from the project's gravity (Physics.gravity), as a share of g, over its airborne frames; energy_gain: the largest rise of\nits energy per kg (m^2/s^2) with no input between; still_after: the largest distance (m) it moves, `settle` s after\nits last disturbance, to the play's end (a slip back within 3 frames excused); jitter: the frames of visible\nshaking (a run of 4 or more second differences of position above `noise` m, each reversing the one before).\n`window` [t0, t1] keeps the frames inside it. unsupported_at_rest (Lab game grader 1.54.0, WP7): the seconds it\nspends at rest (slower than 0.02 m/s, no input, 4 frames or more) without support: held in place (not a simulated\nbody, frozen, kinematic, gravity off, its fall locked), pinned by a joint to the world or to something held, nothing\nof its underside within 0.01 m of a collider that blocks it, its centre of mass more than 0.01 m outside the hull of\nthose points, or sunk deeper than `depth` m into another collider; runs of 3 frames or fewer excused. `allow` lifts\n\"held\" or \"pinned\" where the instruction asks for an object held or hung in place. Read only for this reducer.",
       "properties": {
+        "allow": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "held",
+                  "pinned"
+                ],
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allow"
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Depth"
+        },
         "noise": {
           "default": 0.002,
           "exclusiveMinimum": 0,
@@ -5276,7 +5311,8 @@
             "free_fall",
             "energy_gain",
             "still_after",
-            "jitter"
+            "jitter",
+            "unsupported_at_rest"
           ],
           "title": "Reduce",
           "type": "string"
