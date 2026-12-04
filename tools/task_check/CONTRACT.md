@@ -561,6 +561,28 @@ The event is known to the play's sampling: a play of fast events samples every 0
     `<object>/<renderer's object>`, of `mesh_collision` `<object>/<mesh's object>`.
   - Which reads are errors, and their messages: `docs/task-probes.md` section 2.11. On a scene's or prefab's objects
     the same faults give a row with no value (`SceneRows` keeps the row).
+- **frame**, **sight**, **shapes**, **coverage**, **silhouette** (Lab game grader 1.52.0, scene composition:
+  `FrameQuery`, `SightQuery`, `ShapesQuery`, `CoverageQuery`, `SilhouetteQuery`, their shared reads in `SceneKit`).
+  The probe only reads the scene; the Lab's `game_grader/scene.py` (copied into the task check as `scene.py`) works
+  every field out of it. `frame` (a select): the player's camera (`Probe.View`) as `{at, forward, right, up, tan: [x,
+  y]}` (tangents of the half angles) or `ortho: [half width, half height]`; the select's drawn boxes `[{c, x, y, z}]`
+  (each drawn `Renderer` at or under a match: its `localBounds` under its transform, a centre and three half-size
+  axes); and of the boxes' lattice points (27 a box, at -0.8, 0, 0.8 of each half axis) in view
+  (`WorldToViewportPoint`), at most 512 evenly picked (`points`), how many a ray from the camera meets a collider on
+  the way (`blocked`; triggers and the Ignore Raycast layer aside; the matches' and the player's colliders seen
+  through). `sight` (`from` a point, `to` a select): of the target's lattice points (at most 512), how many a ray from
+  the point meets a collider on the way (`rays`, `blocked`; the targets', the player's and a `from` object's seen
+  through). `shapes` (a select): each match not under another match, `{id (its instance id), shapes}`, a shape for
+  each enabled `Collider` that isn't a trigger at or under it: a `BoxCollider` its box `{c, x, y, z, r: 0}`, a
+  `SphereCollider` a point swept by its radius (times the largest scale), a `CapsuleCollider` its segment along its
+  direction swept by its radius, a `MeshCollider` its mesh's local box, any other its world bounds' box. `coverage`
+  (`box` [x0, z0, x1, z1], `height`, `grid` 2-16): `lux`, at each lattice point row by row, the light query's
+  `illuminance` there (`LightQuery.At`). `silhouette` (a select): the drawn renderers at or under the matches,
+  rendered alone by `DrawnRender` (its white light and isolation; a perspective view, `DrawnView.Fov`) from the
+  camera's place in a 256-pixel square view whose half extent is twice the camera's larger one: `pixels` (drawn
+  inside the camera's frame: depth there, or a translucent luminance above 1e-4), `outside`, `bbox` (in the camera
+  frame's fractions, v down), `size` (the camera frame's pixels in the render). Past 64 boxes or objects with shapes
+  (1024 renderers for a silhouette) a sample is `{"capped": true}`: no value, never 0.
 
 ## 4. Plays and inputs
 

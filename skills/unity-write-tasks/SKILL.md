@@ -716,6 +716,12 @@ fix the game so the asked thing really appears on screen; never drop, repurpose 
 listed, with a note of what changed and why; when its play is not what fails, fix the game as new work on main and
 give the task a start and a reference on `starts/<task name>` that hold the fix (unity-check-tasks skill, section 9). Write both sides' scores in the task's notes (its `tasks-workflow.jsonl` row).
 
+### Scene measure pilot restriction
+
+Do not use the new `frame`, `sight`, `clearance`, `overlap`, `spacing`, `coverage` or `silhouette` measures
+for ordinary tasks. They are reserved for Researcher pilot tasks until WP8 adds calibrated content-review
+support. Continue using the existing measures for scene tasks.
+
 ### Every ask has a check
 
 Before the game is packaged, read each task you wrote, its instruction against its checks, yourself; no tool or
