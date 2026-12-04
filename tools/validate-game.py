@@ -5,7 +5,8 @@
     python tools/validate-game.py --dataset <Dataset.zip|folder>  # a dataset alone (what a consumer receives)
     options: --no-layout (skip tools/validate-dataset.ps1), --no-zip, --json <file>, --quiet,
              --task-bar reject|warn (the task bar of 2026-11-26 rejects a game made from now on),
-             --strength-bar reject|warn (docs/task-strength.md holds every task with a lead: tag)
+             --strength-bar reject|warn (docs/task-strength.md holds every task with a lead: tag; without it, a game
+             started before task_strength.SINCE only warns)
 
 Checks the repo (required files, Unity 6000.3, Force Text and Visible Meta Files, .gitignore, Git LFS for binaries and
 Unity YAML out of it, every asset with its .meta and no orphan .meta, README images, banned names,
@@ -401,6 +402,7 @@ def _check_dataset(rep, v, area):
         with v.open_text('workflow.jsonl') as f:
             text = f.read()
         directions = check_workflow(rep, f'{area}: workflow.jsonl', io.StringIO(text))   # lines end at \n only
+        OPTS['started'] = task_strength.started(text.split('\n'))
         for p in SPEC['repo']['banned_names']['patterns']:   # a banned name left in a row is an error here too
             n = len(re.findall(p, text))
             if n:
@@ -541,7 +543,7 @@ def check_dataset_platform(rep, area, v, m, listed):
 
 
 LFS_PTR = re.compile(rb'^version https://git-lfs\.github\.com/spec/v1\r?\noid sha256:([0-9a-f]{64})\r?\nsize ([0-9]+)')
-OPTS = {'hash': True, 'quick': False, 'task_bar': 'reject', 'strength_bar': 'reject'}
+OPTS = {'hash': True, 'quick': False, 'task_bar': 'reject', 'strength_bar': None, 'started': None}
 
 
 def git_out(*args, input=None):
@@ -2112,8 +2114,11 @@ def _git(repo, *args):
 def report_strength(rep, area, label, errs):
     """docs/task-strength.md (owner, 2026-12-03) holds a task that carries a lead: tag, and a game whose every task
     does: an error, unless --strength-bar warn makes it a warning. A task without a lead tag (every task written
-    before 2026-12-03) is never held to it, so no task that exists can fail on it."""
-    report = rep.warn if OPTS.get('strength_bar') == 'warn' else rep.error
+    before 2026-12-03) is never held to it, so no task that exists can fail on it. Without --strength-bar, a game
+    started before the rules (task_strength.held, from its workflow.jsonl) only warns, so a game in progress whose
+    session pulled the new skill meets no new error."""
+    bar = OPTS.get('strength_bar') or ('reject' if task_strength.held(OPTS.get('started')) else 'warn')
+    report = rep.warn if bar == 'warn' else rep.error
     for e in errs:
         report(area, f'{label}: {e} (docs/task-strength.md)')
 
@@ -2720,6 +2725,8 @@ def check_repo(rep, repo):
     if 'workflow.jsonl' in tracked and os.path.isfile(os.path.join(repo, 'workflow.jsonl')):
         with open(os.path.join(repo, 'workflow.jsonl'), encoding='utf-8-sig', errors='replace') as f:
             check_workflow(rep, 'repo: workflow.jsonl', f)
+        with open(os.path.join(repo, 'workflow.jsonl'), encoding='utf-8-sig', errors='replace') as f:
+            OPTS['started'] = task_strength.started(f)
     check_repo_tasks(rep, repo, files)
     check_rules(rep, repo, files)
 
@@ -2870,9 +2877,10 @@ def main():
     ap.add_argument('--task-bar', choices=('reject', 'warn'), default='reject',
                     help='the task bar of 2026-11-26 (30 checks, 10 regression checks, a large feature task) rejects '
                          'a game made from now on; warn for a game made before it')
-    ap.add_argument('--strength-bar', choices=('reject', 'warn'), default='reject',
+    ap.add_argument('--strength-bar', choices=('reject', 'warn'), default=None,
                     help='docs/task-strength.md (2026-12-03) rejects a task that carries a lead: tag and breaks it; '
-                         'warn makes those findings warnings; tasks without a lead tag are never held to it')
+                         'warn makes those findings warnings; by default a game started before task_strength.SINCE (its '
+                         'workflow.jsonl) only warns; tasks without a lead tag are never held to it')
     ap.add_argument('--no-hash', action='store_true', help='skip hashing History/ LFS objects')
     ap.add_argument('--quick', action='store_true', help='skip unpacking the History/ bundle')
     ap.add_argument('--rules-only', action='store_true',
