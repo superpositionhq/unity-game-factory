@@ -37,6 +37,23 @@ namespace TaskProbe
         float waitStart;
 
         public int Sent;
+        readonly HashSet<string> trackControls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        double trackActedUntil = -1.0;
+        // Track measures exclude energy or motion supplied by the play itself. Read the declared intervals,
+        // including holds and touch gestures, without changing the devices or the delivery of any input.
+        public bool Acting(double t)
+        {
+            if (trackControls.Count > 0 || t <= trackActedUntil || t < holdUntil) return true;
+            foreach (var row in rows)
+            {
+                var kind = Kind(row);
+                if (kind == "shot" || kind == "wait" || kind == "scene") continue;
+                var start = At(row);
+                var duration = Math.Max(Json.Num(row, "hold", 0.0), Json.Num(row, "seconds", 0.0));
+                if (t >= start - 1.0 / 30 && t <= start + duration + 1.0 / 30) return true;
+            }
+            return false;
+        }
         /// <summary>A wait input holds the play's clock.</summary>
         public bool Waiting { get; private set; }
 
@@ -167,6 +184,15 @@ namespace TaskProbe
         void Try(Dictionary<string, object> row, double elapsed, bool retry)
         {
             sending = At(row);
+            var trackKind = Kind(row);
+            if (trackKind != "shot" && trackKind != "wait" && trackKind != "scene")
+                trackActedUntil = elapsed + Math.Max(1.0 / 30, Math.Max(Json.Num(row, "hold", 0.0), Json.Num(row, "seconds", 0.0)));
+            if (trackKind == "key")
+            {
+                var active = Json.TryNum(row, "axis", out var value) ? Math.Abs(value) > 0.000001 : Json.Bool(row, "press", true);
+                if (active) trackControls.Add(Json.Str(row, "key"));
+                else trackControls.Remove(Json.Str(row, "key"));
+            }
             try { SendOne(row, elapsed, retry); }
             catch (Exception e)
             {
