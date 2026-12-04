@@ -15,10 +15,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 REFS = ("tasks", "origin/tasks")  # where a game's tasks live (validate-game.py TASKS_REFS)
 STILL_WORKS = "still_works"  # the milestone of what a task must leave working (unity-write-tasks section 5)
-RUNTIME = ("player", "camera", "objects", "widgets", "components", "pieces", "screen", "light", "grading", "spawns",
-           "log", "audio", "ground", "ui", "drawn", "render", "world")
-SAMPLED = ("player", "camera", "objects", "widgets", "components", "pieces", "screen", "light", "grading", "spawns",
-           "audio", "ground", "ui", "drawn", "render", "world")
+SCENE = ("frame", "sight", "clearance", "overlap", "spacing", "coverage", "silhouette")  # scene composition (checker)
+RUNTIME = ("player", "camera", "objects", "widgets", "components", "pieces", "screen", "frames", "light", "grading", "spawns",
+           "log", "audio", "ground", "ui", "drawn", "render", "world", "track", "agree", "contact",
+           *SCENE)
+SAMPLED = ("player", "camera", "objects", "widgets", "components", "pieces", "screen", "frames", "light", "grading", "spawns",
+           "audio", "ground", "ui", "drawn", "render", "world", *SCENE)
 AUDIO_STARTED = ("started", "started_audible")  # counted per sample's interval, summed by default (as spawns)
 AUDIO_NAMED = ("sounds", "repeats")  # read from the names of the sounds that started (probes._heard_names)
 WHOLE_SCREEN = [0.0, 0.0, 1.0, 1.0]
@@ -178,6 +180,25 @@ def measure(m):
         if kind == "drawn":
             out["near"] = near(out["near"]) if out.get("near") is not None else None
             out["line"] = line(out["line"]) if out.get("line") is not None else None
+        if kind in SCENE:  # (the grader) scene composition
+            for k in ("select", "to"):
+                if out.get(k) is not None:
+                    out[k] = select(out[k])
+            if out.get("from") is not None:
+                out["from"] = point(out["from"])
+            if kind == "clearance":
+                out.setdefault("of", "min")
+            if kind == "overlap":
+                out["depth"] = float(out.get("depth", 0.02))
+            if kind == "coverage":
+                out["box"] = _floats(out["box"])
+                out["height"] = float(out["height"])
+                out["grid"] = int(out.get("grid", 6))
+                out["above"] = float(out["above"]) if out.get("above") is not None else None
+            if kind == "spacing":
+                out["box"] = _floats(out["box"]) if out.get("box") is not None else None
+                out["plane"] = ({"axis": out["plane"]["axis"], "at": float(out["plane"]["at"])}
+                                if out.get("plane") is not None else None)
     elif kind == "asset":
         for k in ("asset", "scene", "prefab", "select", "match", "to_angle", "to_axis"):
             out.setdefault(k, None)
@@ -189,6 +210,22 @@ def measure(m):
     elif kind == "seen":  # read from a named shot (seen.py), not by the probe
         for k in ("rect", "match", "agg"):
             out.setdefault(k, None)
+    elif kind == "track":  # (the grader) its objects followed every frame
+        out["select"] = select(out["select"])
+        out.setdefault("of", "max")
+        out.setdefault("window", None)
+        out.setdefault("settle", 1.0)
+        out.setdefault("noise", 0.002)
+    elif kind == "contact":  # (the grader) its a bodies read against b every tick
+        out["a"] = select(out["a"])
+        out["b"] = {"static": True} if out["b"].get("static") else select(out["b"])
+        out.setdefault("of", None)
+        out.setdefault("window", None)
+        out["since"] = event(out["since"]) if out.get("since") is not None else None
+    elif kind == "agree":  # (1.52.0) two sampled measures read together
+        out["a"], out["b"] = measure(out["a"]), measure(out["b"])
+        out.setdefault("lag", 0)
+        out.setdefault("window", None)
     return out
 
 
@@ -252,7 +289,7 @@ def inputs(rows):
             row.update(tap=spot(r["tap"]), finger=int(r.get("finger") or 0))
             if r.get("hold") is not None:
                 row["hold"] = float(r["hold"])
-            row.update({k: True for k in ("optional", "disabled") if r.get(k)})  # (Lab game grader 1.50.3)
+            row.update({k: True for k in ("optional", "disabled") if r.get(k)})  # (the grader)
         elif "drag" in r:
             row.update(drag=[spot(x) for x in r["drag"]], finger=int(r.get("finger") or 0))
             for k in ("over", "hold"):
@@ -289,12 +326,18 @@ def play(p):
     them (place)."""
     if isinstance(p, str):
         return p
+    if p.get("rounds") is not None:  # its inputs as written ("$name" values): each round's are filled in (task_rounds)
+        return {**play({**{k: v for k, v in p.items() if k != "rounds"}, "inputs": []}),
+                "inputs": list(p.get("inputs") or []), "rounds": p["rounds"]}
     out = {"name": p["name"], "seconds": int(p["seconds"]), "inputs": inputs(p.get("inputs")),
            "every": float(p["every"]) if p.get("every") is not None else None, "after": list(p.get("after") or [])}
     if "scene" in p:
         out["scene"] = p["scene"]
     if "args" in p:
         out["args"] = list(p["args"] or [])
+    for key in ("continues", "first_on_start", "saves"):  # its sessions (docs/task-probes.md 1.1), only when set
+        if p.get(key) is not None:
+            out[key] = p[key]
     return out
 
 
@@ -389,11 +432,11 @@ def fails_at_start(task):
     return next((c for _, c in checks(task) if c["kind"] == "build" and c["fails_at_start"]), None)
 
 
-RETIRED_KINDS = ("actions_judge",)  # check kinds the Lab's grader no longer has (with them the `trace` probe)
+RETIRED_KINDS = ("actions_judge",)  # check kinds the grader no longer has (with them the `trace` probe)
 
 
 def retired(check):
-    """Whether `check` is retired: an `actions_judge` check or a `trace` probe. The Lab's Unity grader has no `trace`
+    """Whether `check` is retired: an `actions_judge` check or a `trace` probe. The grader's Unity grader has no `trace`
     play, so a task with a trace probe gets reward 0 on every run, and no `actions_judge` kind, so that check fails
     every run: the task check refuses both (verdict.RETIRED)."""
     return check.get("kind") in RETIRED_KINDS or (check.get("kind") == "probe" and isinstance(check.get("measure"), dict)

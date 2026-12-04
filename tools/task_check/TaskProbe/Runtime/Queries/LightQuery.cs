@@ -30,8 +30,25 @@ namespace TaskProbe
                 return;
             }
             if (!LightKit.Urp) Probe.Error("light " + Id + ": the render pipeline isn't URP: the light is URP's, not the frame's");
-            double local = 0.0, directional = 0.0;
-            var lit = 0;
+            var illuminance = At(p, out var local, out var directional, out var sky, out var lit);
+            var exposure = LightKit.Exposure();
+            sample["value"] = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["illuminance"] = illuminance, ["exposure"] = exposure,
+                ["brightness"] = exposure.HasValue ? illuminance * exposure.Value : (object)null,
+                ["local"] = local, ["directional"] = directional, ["sky"] = sky, ["lights"] = (double)lit,
+                ["point"] = Json.Vec(p),
+            };
+        }
+
+        /// <summary>The light reaching `p` (the `illuminance` field), and its parts: the local lights', the directional
+        /// lights', the ambient's, and how many gave any (the grader: coverage reads it at every point of
+        /// its grid).</summary>
+        public static double At(Vector3 p, out double local, out double directional, out double sky, out int lit)
+        {
+            local = 0.0;
+            directional = 0.0;
+            lit = 0;
             foreach (var l in LightKit.Lights())
             {
                 if (!LightKit.Lit(l, out var shadowed)) continue;
@@ -54,17 +71,9 @@ namespace TaskProbe
                 }
                 lit++;
             }
-            var sky = LightKit.Ambient(p);
+            sky = LightKit.Ambient(p);
             if (sky > 0.0) lit++;
-            var illuminance = local + directional + sky;
-            var exposure = LightKit.Exposure();
-            sample["value"] = new Dictionary<string, object>(StringComparer.Ordinal)
-            {
-                ["illuminance"] = illuminance, ["exposure"] = exposure,
-                ["brightness"] = exposure.HasValue ? illuminance * exposure.Value : (object)null,
-                ["local"] = local, ["directional"] = directional, ["sky"] = sky, ["lights"] = (double)lit,
-                ["point"] = Json.Vec(p),
-            };
+            return local + directional + sky;
         }
 
         /// <summary>The share of a light's light that reaches `to` from `from`: 1, or where URP draws its shadows and a

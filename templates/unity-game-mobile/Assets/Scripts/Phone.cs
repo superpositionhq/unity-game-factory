@@ -23,8 +23,9 @@ namespace __PROJECT__
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Size()
         {
-            // not in a play a tool runs: the AutoPlay drop-in and the task check's probe hold the window themselves
-            if (Application.isBatchMode || AutoPlay.IsActive || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-taskProbe") >= 0) return;
+            // not in a play a tool runs: the AutoPlay drop-in, and a starter that fixed the play's clock (a task
+            // check's probe), hold the window themselves
+            if (Application.isBatchMode || AutoPlay.IsActive || Time.captureFramerate > 0) return;
             var display = Screen.currentResolution;
             var mode = display.width >= Width && display.height >= Height ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow;
             if (Screen.fullScreenMode != mode || Screen.width != Width || Screen.height != Height) Screen.SetResolution(Width, Height, mode);

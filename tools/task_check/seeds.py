@@ -23,6 +23,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import source
+
 LFS_POINTER = re.compile(rb"^version https://git-lfs\.github\.com/spec/v1\noid sha256:([0-9a-f]{64})\nsize (\d+)\n")
 POINTER_MAX = 300  # bytes: a Git LFS pointer is smaller (about 130)
 PROBE = "Packages/com.taskprobe"
@@ -164,6 +166,7 @@ def add_probe(project):
     """Add the TaskProbe package to `project` as Packages/com.taskprobe/. Raises WrongEngine when the project isn't a
     Unity 6000.3 project: a task starts from a commit that builds on 6000.3 as committed."""
     project = Path(project)
+    source.remember(project)  # what a source_absent check reads of the copy: its files before the probe's
     engine = engine_of(project)
     if engine.split(".")[:2] != ENGINE.split("."):
         raise WrongEngine(f"{VERSION_FILE} names Unity {engine or '?'}: a task's commits must be Unity {ENGINE} "
@@ -195,6 +198,18 @@ def check_length(folder):
 
 SAVES = re.compile(r"TaskProbe[._][0-9a-f]{12}")  # the only names forget_saves ever deletes
 ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+
+
+OLD_FLAG = "-taskProbe"  # the probe's flag on an older game's command line (its own drop-ins read it)
+
+
+def names_flag(repo, commit):
+    """Whether the game's start (`commit` of `repo`) names OLD_FLAG in any of its files (git grep, any case; the
+    probe's own folder left out): such a game's own drop-ins read it, so its plays keep it on the command line, as
+    every play had it before. True when git can't say."""
+    found = subprocess.run(["git", "-C", str(repo), "grep", "-q", "-I", "-i", "-F", "-e", OLD_FLAG, commit, "--", ".",
+                            f":(exclude){PROBE}"], capture_output=True, check=False)
+    return found.returncode != 1
 
 
 def saves_company(project):

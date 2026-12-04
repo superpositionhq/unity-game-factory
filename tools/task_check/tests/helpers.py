@@ -81,9 +81,11 @@ class FakeProject:
         return unity.Result(self.build_exit, "error CS0103" if self.build_exit else "built", 1.0, report=self.report)
 
     def play(self, seconds, shots, timeout, scene=None, inputs=None, queries=None, args=(), every=None, player=None,
-             keep_saves=False):
+             keep_saves=False, flag=True, **host):
         self.plays.append({"seconds": seconds, "shots": shots, "scene": scene, "inputs": inputs, "queries": queries,
-                           "args": list(args), "every": every, "player": player, "keep_saves": keep_saves})
+                           "args": list(args), "every": every, "player": player, "keep_saves": keep_saves,
+                           **({"flag": False} if not flag else {}),
+                           **{k: v for k, v in host.items() if v is not None and v is not False}})
         probe, log = self.answer(seconds, shots, queries) if self.answer else (None, "")
         files = {"probe.json": json.dumps(probe).encode()} if probe is not None else {}
         return unity.Played(0, False, "", 1.0, probe, log, files)

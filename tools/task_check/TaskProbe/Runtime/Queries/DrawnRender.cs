@@ -46,13 +46,15 @@ namespace TaskProbe
     }
 
     /// <summary>One orthographic view: where the camera is, which way it looks (its forward), how wide it sees (m,
-    /// square) and how deep (m from the camera).</summary>
+    /// square) and how deep (m from the camera). `Fov` (the grader, silhouette): a perspective view of
+    /// that vertical field of view (degrees, square) instead; 0 for an orthographic one.</summary>
     public struct DrawnView
     {
         public Vector3 Position;
         public Quaternion Rotation;
         public float Width;
         public float Far;
+        public float Fov;
     }
 
     /// <summary>The light a render is made under: a flat white ambient and nothing else (a lit surface shows its own
@@ -290,6 +292,8 @@ namespace TaskProbe
                     {
                         var v = views[done];
                         cam.transform.SetPositionAndRotation(v.Position, v.Rotation);
+                        cam.orthographic = v.Fov <= 0f;
+                        if (v.Fov > 0f) cam.fieldOfView = v.Fov;
                         cam.orthographicSize = v.Width * 0.5f;
                         cam.nearClipPlane = Near;
                         cam.farClipPlane = Mathf.Max(v.Far, Near * 2f);
@@ -339,12 +343,14 @@ namespace TaskProbe
             var first = true;
             foreach (var v in views)
             {
-                var right = v.Rotation * Vector3.right * (v.Width * 0.5f);
-                var up = v.Rotation * Vector3.up * (v.Width * 0.5f);
                 var forward = v.Rotation * Vector3.forward;
                 foreach (var d in new[] { Near, v.Far })
                     for (var i = 0; i < 4; i++)
                     {
+                        // a perspective view's half size grows with the distance (its frustum)
+                        var half = v.Fov > 0f ? d * Mathf.Tan(v.Fov * Mathf.Deg2Rad * 0.5f) : v.Width * 0.5f;
+                        var right = v.Rotation * Vector3.right * half;
+                        var up = v.Rotation * Vector3.up * half;
                         var p = v.Position + forward * d + ((i & 1) == 0 ? right : -right) + ((i & 2) == 0 ? up : -up);
                         if (first) { volume = new Bounds(p, Vector3.zero); first = false; }
                         else volume.Encapsulate(p);

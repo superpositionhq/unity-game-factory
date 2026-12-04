@@ -129,6 +129,7 @@ ASSETS = {"measures": "measures.json", "check": saved}    # one editor pass: {"<
 | `light` | `light`, `grading`, `audio` |
 | `drawn` | `drawn`, and what its renders leave behind |
 | `asset` | the editor pass over the project as saved (asset measures), and the build |
+| `scene` | the scene composition measures: `frame`, `sight`, `clearance`, `overlap`, `spacing`, `coverage`, `silhouette`, on a market square in a reference layout, a second layout and a fake for each |
 
 Each family's README says what its scenes hold, what each play proves and what it leaves untested.
 

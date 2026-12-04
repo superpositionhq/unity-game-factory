@@ -1136,7 +1136,7 @@ class Units(unittest.TestCase):
             self.assertTrue(any("check p: play events: shot win's when: " in e and said in e for e in found), (said, found))
 
     def test_seen_rules(self):
-        """A `seen` measure (task-probes.md 2.22), as the Lab's grader takes it: the schema's shape, then the rules
+        """A `seen` measure (task-probes.md 2.22), as the grader takes it: the schema's shape, then the rules
         beyond it, each with the grader's words."""
         play = {'name': 'combo', 'seconds': 10, 'inputs': [{'t': 3, 'shot': 'hud'}, {'t': 5, 'shot': 'hud_later'}]}
 
@@ -1510,7 +1510,7 @@ class Units(unittest.TestCase):
 
     def test_retired_actions_judge(self):
         """A task that still carries an `actions_judge` check or a `trace` probe is refused (owner, 2026-11-19), as the
-        Lab's grader refuses it: no trace play there (every run gets reward 0) and no actions_judge kind (it fails
+        grader's grader refuses it: no trace play there (every run gets reward 0) and no actions_judge kind (it fails
         every run). A task without one has no such error."""
         def retired(t):
             rep = vg.Report()
@@ -1525,7 +1525,7 @@ class Units(unittest.TestCase):
             {'name': 'built', 'kind': 'probe', 'required': False, 'describe': 'The last build worked.', 'play': 'trace',
              'measure': {'probe': 'trace', 'fact': 'build_ok_at_end'}, 'expect': {'op': '>=', 'value': 1}})
         self.assertEqual(retired(t), ["x: check(s) ['worked_well', 'built']: `actions_judge` checks and `trace` probes "
-                                      "are retired: remove it (the Lab's grader gives a task with a trace probe reward "
+                                      "are retired: remove it (the grader gives a task with a trace probe reward "
                                       "0 on every run and fails an actions_judge check on every run) "
                                       '(unity-write-tasks section 5)'])
 
@@ -1567,7 +1567,7 @@ class Units(unittest.TestCase):
         self.assertTrue(any('keep_ items only: it sits in still_works with "weight": 0' in e for e in errs(t)))
 
     def test_package_check_refused(self):
-        """A `package` check never passes in a Unity task (the Lab's Unity grader fails it closed on every run), so the
+        """A `package` check never passes in a Unity task (the Unity grader fails it closed on every run), so the
         validator refuses one, required or not (owner, 2026-11-19)."""
         def packaged(t):
             rep = vg.Report()
@@ -1579,7 +1579,7 @@ class Units(unittest.TestCase):
                                              'needs': ['player_builds']})
         t['milestones'][1]['checks'].append({'name': 'ships', 'kind': 'package', 'required': False, 'weight': 0})
         self.assertEqual(packaged(t), ["x: check(s) ['release_packages', 'ships']: a Unity task carries no `package` "
-                                       "check: the Lab's Unity grader can't package a game and fails it on every run, "
+                                       "check: the Unity grader can't package a game and fails it on every run, "
                                        'so no solution passes it: remove it (a repair, never easing; an ask it stood '
                                        'for gets its own probe) (unity-write-tasks section 5)'])
 
@@ -1613,8 +1613,9 @@ def probe_check(measure, play='look', expect=None):
 class Schema(unittest.TestCase):
     S = vg.SCHEMAS['game-task']
     KINDS = ('player', 'objects', 'components', 'widgets', 'camera', 'light', 'grading', 'spawns', 'log', 'asset',
-             'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world')   # the probe kinds (contract section 2)
-    GRADER_KINDS = ('seen',)   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
+             'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world',
+             'frame', 'sight', 'clearance', 'overlap', 'spacing', 'coverage', 'silhouette')   # the probe kinds (contract section 2)
+    GRADER_KINDS = ('seen', 'track', 'agree', 'contact')   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
     MEASURE = {kind: ref.split('/')[-1]
                for kind, ref in S['$defs']['Probe']['properties']['measure']['discriminator']['mapping'].items()}
     SHAPE = {kind: ref.split('/')[-1]   # the check kinds' definitions
@@ -1622,6 +1623,7 @@ class Schema(unittest.TestCase):
     RUBRIC = [{'key': 'k', 'criterion': 'x'}]
     # a valid check of each kind, given its name and kind where it is used
     CHECKS = {'build': {}, 'boot': {'seconds': 60}, 'package': {}, 'log_absent': {'pattern': 'Error'},
+              'source_absent': {'pattern': 'TaskProbe'},
               'file_exists': {'glob': '*.cs'}, 'judge': {'question': 'q', 'rubric': RUBRIC},
               'code_judge': {'question': 'q', 'rubric': RUBRIC}, 'actions_judge': {'question': 'q', 'rubric': RUBRIC},
               'probe': probe_check({'probe': 'log', 'pattern': 'Error'})}
@@ -1700,6 +1702,18 @@ class Schema(unittest.TestCase):
         extra = {'objects': {'select': {'component': 'Enemy'}}, 'components': {'select': {'component': 'Light'}},
                  'widgets': {'select': {'component': 'Slider'}}, 'spawns': {'component': 'Projectile'},
                  'light': {'point': {'xyz': [0, 1, 0]}}, 'log': {'pattern': 'Error'}, 'asset': {'asset': 'Assets/x.mat'}}
+        scene_fields = {
+            'frame': ['on_screen', 'area', 'offset', 'third', 'occluded'], 'sight': ['clear'],
+            'clearance': ['distance'], 'overlap': ['pairs', 'deepest'],
+            'spacing': ['nn_min', 'nn_max', 'nn_mean', 'nn_spread', 'span', 'mirror', 'inside'],
+            'coverage': ['share', 'min', 'mean'], 'silhouette': ['drawn', 'area', 'inside', 'aspect']}
+        good.update(scene_fields)
+        bad.update({kind: ['invalid_field'] for kind in scene_fields})
+        extra.update({kind: {'select': {'tag': 'piece'}} for kind in
+                      ('frame', 'overlap', 'spacing', 'silhouette')})
+        extra.update({'sight': {'from': {'xyz': [0, 0, 0]}, 'to': {'tag': 'piece'}},
+                      'clearance': {'select': {'tag': 'piece'}, 'to': {'tag': 'road'}},
+                      'coverage': {'box': [0, 0, 10, 10], 'height': 1}})
         self.assertEqual(sorted(self.MEASURE), sorted(self.KINDS + self.GRADER_KINDS))
         self.assertEqual((sorted(good), sorted(bad)), (sorted(self.KINDS), sorted(self.KINDS)))
 
@@ -1828,7 +1842,7 @@ class Schema(unittest.TestCase):
         self.assertEqual(self.ok(dict(play, args=self.ARGS, scene=self.SCENE), 'TaskPlay'), [])
 
     def test_a_play_lasts_up_to_1200_seconds(self):
-        """A task play and every time in it go up to 1200 s (probe 1.7.0, as the Lab's grader; 300 s before): its
+        """A task play and every time in it go up to 1200 s (probe 1.7.0, as the grader; 300 s before): its
         seconds, an input's t, a hold, a touch's hold and spread, an `at` and an event's within; one more is refused. A
         wait stays 300 s of real time."""
         late = [{'t': 1199, 'key': '<Keyboard>/w', 'press': True}, {'t': 1, 'teleport': [0, 0, 0], 'hold': 1200},
@@ -1848,8 +1862,8 @@ class Schema(unittest.TestCase):
         self.assertNotEqual(self.ok(dict(measure, at=[1200.5]), 'PlayerMeasure'), [])
 
     def test_unreal_only_play_and_audio_shapes_are_refused(self):
-        """What the Lab's Unity grader does not take of Unreal's grader 1.18.0 and 1.19.0 (its decision 65), refused as
-        the Lab refuses it: a play's `attended` (no Unity play is launched with a flag a game reads as an automated
+        """What the Unity grader does not take of Unreal's grader 1.18.0 and 1.19.0 (its decision 65), refused as
+        the grader refuses it: a play's `attended` (no Unity play is launched with a flag a game reads as an automated
         run), a play's `continues` (a play that names `after` already starts as a new process on what they saved) and
         the audio field `waves` (a start is told by its clip, which `sounds` counts)."""
         play = {'name': 'menu', 'seconds': 20, 'inputs': []}

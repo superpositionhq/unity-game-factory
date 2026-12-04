@@ -49,7 +49,7 @@ class Shooting(FakeProject):
     """A fake project whose plays also write their screenshots: shot_NN.png, and shot_<name>.png per `shot` input."""
 
     def play(self, seconds, shots, timeout, scene=None, inputs=None, queries=None, args=(), every=None, player=None,
-             keep_saves=False):
+             keep_saves=False, **host):
         self.plays.append({"seconds": seconds, "shots": shots, "scene": scene, "inputs": inputs, "queries": queries,
                            "args": list(args), "every": every, "player": player})
         named = [f"shot_{i['shot']}.png" for i in inputs or [] if "shot" in i]
@@ -273,7 +273,7 @@ class Whole(unittest.TestCase):
                                                        for letter, side in key.items()}), encoding="utf-8")
 
     def test_a_task_check_saves_both_sides_and_a_required_judge_waits_for_its_scores(self):
-        """The Lab's model decides a required judge on the task's own fix; here the writer's blind scores do, so the
+        """The grader's model decides a required judge on the task's own fix; here the writer's blind scores do, so the
         task isn't VALID until they are written."""
         with tempfile.TemporaryDirectory() as tmp:
             result, _ = self.run_check(tmp)
@@ -369,7 +369,7 @@ class Decide(unittest.TestCase):
         self.assertFalse(judges.passes(found, {"door_open": 1, "lit": 0.3}), "weighted 0.53, under 0.6")
 
     def test_the_pass_mark_is_the_cloud_judges_to_the_last_bit(self):
-        """No tolerance: a weighted score that falls a hair under 0.6 in floating point fails, as the Lab's
+        """No tolerance: a weighted score that falls a hair under 0.6 in floating point fails, as the grader's
         judging.sampled fails it (`value >= PASS`); a score outside 0..1 counts as the cloud clamps it."""
         found = judges.judge({**judge(), "rubric": [{"key": k, "criterion": "c", "weight": w} for k, w in
                                                     (("a", 3), ("b", 2), ("c", 2))]})

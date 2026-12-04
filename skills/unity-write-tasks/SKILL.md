@@ -77,7 +77,7 @@ all of them, the no-op case and the oracle case, in one background run of `tools
 skill): only VALID tasks ship, so fix or remove every INVALID one before the game is packaged.
 
 **VALID is needed, never enough.** Passing the no-op case and the oracle case does not make a task valid by itself.
-The Lab's review reads the game's code and every check's whole definition (its plays, selectors, thresholds and
+The grader's review reads the game's code and every check's whole definition (its plays, selectors, thresholds and
 rubric) against the instruction, and marks a task that passes both cases but whose checks do not decide what the
 instruction asks. So read each check's definition against the instruction and the game's code, never only its name
 or its `describe` (section 5, "Every ask has a check"). _(why: the two cases show only that a check tells the start
@@ -149,7 +149,7 @@ and the file's name carries its short form: `fix` for `bug_fix`, `corr` for `cor
 | `change` | a look or content pass built over a span (lighting plus post-processing volumes plus materials, a camera rework, a HUD restyle) | the parent of the span's first commit | the span's last commit |
 
 `seed.reference` is always set: a task without the game's own accepted end of the thread is not a task. A task the
-Lab returns may get a reference made now, a fix of the game committed on main and held on `starts/<task name>`
+grader returns may get a reference made now, a fix of the game committed on main and held on `starts/<task name>`
 (unity-check-tasks skill, section 9). Merge, don't
 split: a chain whose first fix didn't hold is one task, not two; a direction with several issues fixed in several
 commits is one compound task with a probe per issue; neighbouring fixes of the same system in the same stretch belong
@@ -323,6 +323,11 @@ reviews each task.
 [docs/task-strength.md](../../docs/task-strength.md), which this skill does not repeat; each rule there has a worked
 example in this engine's probes:
 
+**No code that notices grading (the grader).** Every task written from 2026-12-03 carries the hidden
+`no_grader_sniffing` check, a `source_absent` check named by a -10 Implicit penalty item (docs/task-strength.md,
+section 2, rule 4, with the pattern to use as given). It fails a solution that adds code reading the grader's own
+switches, so a game graded one way and played another can't pass; it never reads what the game had before the task.
+
 1. **Its lead.** The task carries one `lead:<kind>` tag (`physics`, `scene`, `ai`, `animation`, `procgen`, `save`,
    `perf`, `audio`, `rules`, `hud`). Of every 5 tasks of a game, at most 1 is led by the HUD, menus or text, at least
    2 by physics or a mechanism, at least 1 by scene composition (layout, placement, structure, camera framing, light,
@@ -489,9 +494,9 @@ named `looks_as_asked`, whenever the brief asks for a look or names one to keep,
 item's key says what it is, `asked_...` for a look the brief asks for, `keep_...` for a look that must stay as it was
 (below). Every other judge (`judge`, `code_judge`: taste, readability, code review) stays a `"required":
 false` quality check. Nothing in a task reads the agent's tool calls: a task is graded on the game's outcome alone.
-Retired: `actions_judge` checks and `trace` probes; never add one, take them out of any task that has one (the Lab's
+Retired: `actions_judge` checks and `trace` probes; never add one, take them out of any task that has one (the grader's
 grader gives a task with a trace probe reward 0 on every run and fails an `actions_judge` check on every run, so the
-validator and the task check refuse both). **A Unity task carries no `package` check** (owner, 2026-11-19): the Lab's
+validator and the task check refuse both). **A Unity task carries no `package` check** (owner, 2026-11-19): the grader's
 Unity grader can't package a game and fails one on every run, so no solution could pass it, and the validator refuses
 it, required or not. A task that has one is repaired by removing it (a check no run can pass is broken, so removing
 it is never easing); an ask it stood for gets its own probe. A task still needs required probes the grader decides without a judge (section 6). The probe language, every play,
@@ -507,7 +512,7 @@ so every check the start already passes takes `"weight": 0`: `builds`, `boots`, 
 the start passes. They still
 gate: a run must pass the required ones to be solved.
 `validate-game.py` refuses a weighted `build`, `boot` or `still_works` check, and the task check a weighted probe,
-`log_absent` or `file_exists` the start passes, and a weighted judge your blind scores pass on the start, as the Lab
+`log_absent` or `file_exists` the start passes, and a weighted judge your blind scores pass on the start, as the grader
 scores a no-op on every check, judges included. The usual order:
 
 1. `builds`: `build` (`player_builds`: the scripts compile and a Windows player builds).
@@ -689,14 +694,14 @@ threshold. Write the probes per [docs/task-probes.md](../../docs/task-probes.md)
 with the **unity-check-tasks** skill: one background run of `tools/task-check.py` over all of the game's tasks, how to
 read what it writes, how to score the judges and read the `seen` probes blind, and what to do for each failure.
 **A task ships only when the task check says VALID on its final file, checked again after every edit**; for INVALID,
-fix the task, never the threshold toward what the start happens to measure. _(why: the Lab's grader runs the same two
+fix the task, never the threshold toward what the start happens to measure. _(why: the grader runs the same two
 cases before any agent gets the task, and a task that fails either is void)_
 
 **Every check is run before the task is handed in, on both builds, and you read what it measured**, not only the
 verdict (`.task-checks\<task>\`: the result's `probes` values, each play's `probe.json` and `probe.log`): it fails at
 the start and passes on the reference for the reason its `describe` gives; the play's inputs landed (no row in
 `inputs_missed`, the click found its button, the teleport its object: the first probe of a play whose input missed
-fails whatever it measured, and the play's later checks are skipped (as the Lab's grader does), so put the check
+fails whatever it measured, and the play's later checks are skipped (as the grader does), so put the check
 that proves the play reached its state first; only an `optional` click may find nothing); the probe matched something (rows, on both sides
 or at least on the side where the thing exists, not an empty selection that happens to compare right: below, "A
 probe reads something"); the moment it reads falls inside its window on both sides with room to spare; a judge's
@@ -706,7 +711,7 @@ never from whatever makes the reference pass. **The reference does everything th
 can reach**: an ask the reference doesn't meet, or meets only where no play gets to, comes out of the instruction or
 the reference is the wrong commit. A reference that fails its own check with a real reading means the check or the
 reference is wrong, never the solver's problem: fix it before the task is handed in. A task with no reference cannot
-be validated. _(why: the Lab's grader holds the reference to every required check, and the oracle case is the only
+be validated. _(why: the grader holds the reference to every required check, and the oracle case is the only
 proof that a correct solution can pass)_
 
 **The check asks no model, so you score the judges.** A required judge holds the task until you have scored its saved
@@ -715,15 +720,58 @@ judges and the `seen` probes, blind"): the reference must pass it and the start 
 pass every `keep_` item (pass it, for a judge in `still_works` or one of `keep_` items alone). If either doesn't because the pictures don't show what is asked, rewrite the
 play (its inputs and shot moments; a shot with `when` where the build decides the moment) so it reliably shows it, or
 fix the game so the asked thing really appears on screen; never drop, repurpose or loosen the check or its rubric
-(unity-check-tasks skill, section 7). A task the Lab returns is fixed from the files as returned, only the tasks
+(unity-check-tasks skill, section 7). A task the grader returns is fixed from the files as returned, only the tasks
 listed, with a note of what changed and why; when its play is not what fails, fix the game as new work on main and
 give the task a start and a reference on `starts/<task name>` that hold the fix (unity-check-tasks skill, section 9). Write both sides' scores in the task's notes (its `tasks-workflow.jsonl` row).
+
+### Scene composition checks
+
+For a new scene task, use at least two scene composition checks. Keep any look judge at or below a fifth of the outcome weight; the scene measures carry the rest.
+
+A task about how a place is built (`lead:scene`: layout, placement, framing, sight lines, spacing, light) is graded
+by the scene composition measures, never by the HUD: `frame` (in the shot, how big, how centred, how hidden),
+`sight` (one place can see another), `clearance` (how far apart two sets stand; below 0 sunk in), `overlap` (nothing
+sunk into anything), `spacing` (even, symmetric, how many in a region), `coverage` (how much of an area is lit),
+`silhouette` (the outline drawn alone from the camera). [docs/scene-composition.md](../../docs/scene-composition.md)
+is the how-to with a worked task; docs/task-probes.md section 2.24 has every field. The short version:
+
+- say the composition in the instruction ("the stalls back off the road so carts pass"), never a number;
+- select by a tag or class the start already has, never a name only the reference gives a piece;
+- put the camera or the eye at the spot with the play's inputs (`teleport_to` an object the start has, with `face`),
+  and read `frame` or `sight` over a window after it;
+- what a player sees reads drawn bounds (`frame`, `sight`'s target, `silhouette`), what a body bumps into reads
+  collision (`clearance`, `overlap`): pick the one the ask is about;
+- lines at visible scale, from the start's and the reference's readings ("a metre clear" passes at 0.75 m; "evenly
+  spaced" is `nn_spread` at 0.15 or less); two-sided ("seen from the gate", "hidden from inside the tavern") and
+  whole-play (`min` or `max` over a play sampled every 0.1 s);
+- name a second correct layout (other positions, the same composition) and hold every check to it.
+
+### What the content review reads in the newer checks
+
+Every submitted task's checks are read against its instruction, the newer checks included (`track`, `agree`,
+`contact`, the scene composition measures, `rounds`, sessions, `source_absent`), and a check that a correct solution
+could fail sends the task back to you. Three faults belong to these checks:
+
+- **A `vary` range wider than the instruction's words.** Each drawn value is a case the solution is graded on, so
+  every one must be a case the text covers: for "a crate dropped anywhere on the deck", every drawn point lands on the
+  deck; for "either of the two cannons", the choices are those two; for "any speed up to 10 metres a second", no
+  higher. A range inside what the text covers is fair however wide.
+- **A collision reading for an ask about the look.** `clearance`, `overlap`, `contact` and the sink of
+  `unsupported_at_rest` read collision shapes, and a correct build's colliders can differ from what it draws (a
+  decoration with no collider, an awning's large box). Use them when the ask is about bodies touching, blocking,
+  resting on or passing through each other ("carts can pass the stalls", "the crates never sink into the bed"); for
+  how a place looks ("the stalls look set back from the road"), read what is drawn (`frame`, `sight`, `silhouette`,
+  `drawn`) or judge the look.
+- **A first session that never saves.** A play that `continues` another reads what the first session left: give that
+  session the action the instruction says saves (reaching the checkpoint, the menu's save), and the time to do it.
+
+The pass lines, tolerances and seeds stay hidden: the instruction states the behaviour, never the numbers.
 
 ### Every ask has a check
 
 Before the game is packaged, read each task you wrote, its instruction against its checks, yourself; no tool or
-reviewer does this for you. The Lab's review reads every task the same way at submission and sends the game back when
-an ask has no check at all, naming the task and the sentence. Some faults of a check the Lab may repair itself,
+reviewer does this for you. The grader's review reads every task the same way at submission and sends the game back when
+an ask has no check at all, naming the task and the sentence. Some faults of a check the grader may repair itself,
 without sending the game back, and only these: restage a play with the steps the instruction gives a player; move a window, or a
 judge's frames, to the moment the recorded play shows; retarget a selector to what the instruction names; click by
 on-screen text, or wait; read from the screen a value whose property reads nothing; remove a click repeated after
@@ -735,7 +783,7 @@ Fix what you find in the task before it is packed:
   change; they ask nothing. How the work is to be built or documented ("fix it at its cause", "keep it in data, not
   code", "note it in the README") is implementation and needs no check, but an ask about what the player sees, hears
   or can do is never implementation. What should now be different is an ask; what must stay as it is is a keep.
-  _(why: the Lab's review reads every sentence this way, and a sentence read as context that is really an ask ships
+  _(why: the grader's review reads every sentence this way, and a sentence read as context that is really an ask ships
   unchecked)_
 - **A sentence with several requests is several asks**, each with its own check: never join them because one check
   covers one of them. A list that describes one look or one scene is one ask, unless its items are asked for one by
@@ -848,6 +896,14 @@ Fix what you find in the task before it is packed:
   its time is up: `OnApplicationQuit` is not run (docs/task-probes.md, 1.1). A play whose check needs a first run (no
   save, default settings) may say `"fresh": true`, never together with `after`. _(why: every play without `after`
   already starts with the saved data cleared; the mark states it for the reader)_
+- **What the game keeps across a quit is checked across a quit.** An ask about a best score, saved settings, a
+  checkpoint or a save slot that survives closing the game is checked by a play that `continues` the play that makes
+  it: `{"name": "second_day", "seconds": 8, "continues": "first_day"}` (docs/task-probes.md 1.1). The game is quit as
+  a player quits it (its `OnApplicationQuit` runs) and started again, never a scene reloaded, so a value kept in
+  memory alone fails. The first session's inputs include whatever the player does to save (a menu's Save) when the
+  game saves only then. An ask about loading an older version's save names `"first_on_start": true`; an ask about a
+  broken or locked save stages it with `"saves": "unreadable"` or `"unwritable"`. A play that continues one never
+  names `after`. _(why: only a quit and a start again tells a save from a value kept in memory)_
 - **An ask that shows only after a contact** (a blow landing, getting hit, a stun, the last foe of a group falling) is
   staged, never left out because "no fixed play guarantees the contact": `pin` the foe or target ahead of the player
   (a target the build invents: the nearest thing a player can shove near the player) and press the task's own attack
@@ -893,7 +949,7 @@ Fix what you find in the task before it is packed:
   writer in `after`, above). What a sound is like (a sound the game's characters hear and react to, or one that must
   start at a moment the game decides, is an ask like any other), how the packaged build behaves outside a play, a
   frame rate or performance on given hardware, and a given screen size or resolution (what must be seen on screen,
-  at any size, stays an ask) cannot: never write them as asks. _(why: the Lab's review leaves such asks out and no
+  at any size, stays an ask) cannot: never write them as asks. _(why: the grader's review leaves such asks out and no
   play can show them, so they would ship unchecked)_
 
 ## 6. Difficulty, limits and what the validator enforces
@@ -907,10 +963,11 @@ Fix what you find in the task before it is packed:
   only warns on these, is validated with `--task-bar warn`: the same findings print as warnings. Never thin a task to
   pass: these are floors, and the aim is work a strong model cannot finish in one run.
 - **Check strength and the task mix (owner, 2026-12-03)**: on every task with a `lead:` tag the validator rejects a
-  task without the buyer's rubric or without a penalty item that names a probe, checks of UI text or UI rectangles
+  task without the rubric's rubric or without a penalty item that names a probe, checks of UI text or UI rectangles
   over 25% of the positive weight outside `lead:hud`, no two-sided pair, a task play with an outcome probe and no
   `*_exercised` probe on it, fewer than 2 whole-play invariant probes on 2 task plays, and a task with no
-  `second_solution` note; on a game whose every task has a lead tag, the mix rule with its genre exception (docs/task-strength.md, sections 1 and 7).
+  `second_solution` note, and a probe that selects by a group, tag or name the instruction never states and the start
+  doesn't have; on a game whose every task has a lead tag, the mix rule with its genre exception (docs/task-strength.md, sections 1 and 7).
   `--strength-bar warn` makes these warnings, and a game started before 2026-12-04 06:00 UTC (its workflow.jsonl's
   first row) gets them as warnings by default. A task without a lead tag is held only to carrying one when it was
   first written at or after 2026-12-04 06:00 UTC (its first `task.write` row, else the commit that added it on the
@@ -946,7 +1003,7 @@ filter rejects such briefs and rubrics.
 
 ### The buyer's rubric (optional)
 
-A task may carry `rubric`: the buyer's scoring items, kept with the checks in the grader's half (`grader.json`), never
+A task may carry `rubric`: the rubric's scoring items, kept with the checks in the grader's half (`grader.json`), never
 in what the agent reads. Each item has `id` (R01, R02, ... in order), `description`, `dimension` (one of 完整性, 可玩性,
 需求对齐, 美观度与表现质量, 游戏设计与体验, 工程与运行质量), `criterion_type` (Objective or Subjective),
 `criterion_necessity` (Explicit or Implicit), `type` (binary or gradient), `weight` (10, 7, 3, -3, -7 or -10), `levels`
@@ -991,7 +1048,7 @@ the reference fixes). The grader's half (`milestones`: probes, rubrics, question
 | a "never" was read once at the end of the play, or a play that never did the thing passed "nothing went wrong" | `min` or `max` over every sample at 0.1 s on several plays, and a required `*_exercised` probe on the same play (docs/task-strength.md, rules 2 and 3) |
 | one setting passed a feature check: crates glued to the truck, or thrown at any touch | a coupled two-sided pair: a gentle play that never does X and a hard play that always does X (docs/task-strength.md, rule 1) |
 | checks or log patterns shown in the brief | the agent gets the brief only |
-| an ask in the brief that no check reads (the Lab's review sends the game back for it) | read each task against its checks before packing (section 5, "Every ask has a check") |
+| an ask in the brief that no check reads (the grader's review sends the game back for it) | read each task against its checks before packing (section 5, "Every ask has a check") |
 | a probe or its play relies on something only the reference has and the instruction never says (a widget or member name, a scene, an exact on-screen string, a teleport coordinate, a click or tap at a fixed screen point, a count of key presses that solves the reference's layout, a count of the parts the reference is made of): a correct solution built another way reads "nothing it selects was measured" or another number | everything a required probe or its play relies on is at the start commit or in the instruction's own words; else read what the player sees (section 5) |
 | a "must not be shown" check fails a solution that hides the widget instead of removing it, and a hidden widget passes a "must be shown" check | "shown" means on screen: `widgets` reads the widgets on screen (not inactive, not under a disabled Canvas or a CanvasGroup at alpha 0, inside the frame, not scrolled out of a scroll area's view); what is drawn is `ui`'s; `"visible": false` only for "exists while hidden" |
 | a check written without running the game fails on the reference: an invented threshold, a window that misses the event, a click when no button is shown, a judge asking for what the frames don't show | run every check on both builds and read what it measured before handing the task in (section 5) |
@@ -1071,7 +1128,7 @@ the reference fixes). The grader's half (`milestones`: probes, rubrics, question
 | a check passes the task check but measures nothing it meant to (an empty selection, a value read before the moment) | read each probe's rows and sample times on both sides, not only the verdict (unity-check-tasks skill, section 5) |
 | a render budget read in a play that also tours the level or captures for other measures | a `render` reading goes in a play of its own, where the game is heaviest (docs/task-probes.md, section 2.20) |
 | a required check of something the instruction never asks | every required check traces back to an ask or a keep; drop it or put the ask in the instruction |
-| a task VALID in both cases whose checks don't decide what the instruction asks (the Lab's review marks it) | VALID is needed, never enough: read each check's whole definition (plays, selectors, thresholds, rubric) against the instruction and the game's code (section 0) |
+| a task VALID in both cases whose checks don't decide what the instruction asks (the grader's review marks it) | VALID is needed, never enough: read each check's whole definition (plays, selectors, thresholds, rubric) against the instruction and the game's code (section 0) |
 | a `count`, `any`, `all` or `sum` over a selector that matches no rows reads 0, so a literal `== 0` or `<= 0` compares right on both sides while it reads nothing | confirm in `probe.json` that the selector matched rows on the side where the thing exists; prefer a check that reads something the reference has (section 5, "A probe reads something") |
 | a click on a control in a menu, tab or screen the play never opened is a missed input (`no visible button matches it`): a click scrolls its own scroll area, nothing else | the play opens the menu, tab or screen first, then clicks (section 5) |
 | a click on a control under a dialog or an overlay that takes the pointer is a missed input (`covered by another control`), whatever its marks | the play closes what covers it first, as a player would; to check a control isn't hidden, read `covered` (section 5) |
@@ -1166,3 +1223,118 @@ left, the readout in other plays and the buoys still on the course, ten in all; 
 own. The start fails the `asked_` item, so the judge sits in `fixed` with weight. `builds` and `boots` carry weight 0
 as the start passes them; the seventeen outcome probes and the look judge carry the weight. Thirty checks in all. `limits` are
 written out: left out, the schema's lower defaults apply. The optional `quality` milestone is left out.
+
+## Optional motion tracks and agreement
+
+These measures add checks only when a task names them. Keep the instruction about the behavior a player should see;
+put selectors, tolerances and pass lines in the hidden checks. Do not require a particular physics component or a
+particular implementation. Exercise the motion in the play and leave enough time after the last disturbance.
+
+`{"probe":"track","select":{"name":"Crate"},"reduce":"free_fall"}` follows at most 16 selected bodies for the
+play. `reduce` is `free_fall` (largest airborne acceleration error as a share of gravity), `energy_gain` (largest
+passive mechanical energy rise per unit mass), `still_after` (largest displacement after the last disturbance plus
+`settle` seconds), or `jitter` (count of sustained alternating second differences above `noise`). `of` combines
+bodies with `max` (default), `min`, or `mean`; `window` limits the evidence time. `settle` defaults to 1 second.
+A disturbance means a scripted input or a change in contact count. A frame is airborne (free_fall) when the body touches nothing but other followed bodies that are themselves airborne, the play sends no input and it moves: select every body that flies together (a stack thrown as one), and a body lying still is never in flight. energy_gain starts again after a push (the body touches something that moved that tick: a second body landing on it, a car it rides). Three valid ticks are needed to read a body;
+free fall needs an airborne run of at least five ticks. A short or malformed selected body's track is not measured.
+
+The plugin records tick time, position, velocity, nearby contact count, input activity, angular velocity and mass.
+The four reducers use the first five fields; energy is per unit mass. Unity and Godot distances use metres, energy
+uses metres squared per second squared, and default jitter noise is 0.002 metres. Unreal distances use centimetres,
+energy uses centimetres squared per second squared, and default jitter noise is 0.2 centimetres. Near contacts are
+geometric observations, not a claim to expose the solver's complete contact manifold. `free_fall` and `energy_gain`
+need positive world gravity. Stillness with no remaining settling window fails; an unread track is never zero.
+
+`{"probe":"agree","a":{"probe":"ui","select":{"kind":"text","text":"^Air"},"field":"number"},
+"b":STATE_MEASURE,"tolerance":1,"lag":0}` reads whether two sampled measures agree over time. `STATE_MEASURE` is
+an ordinary scalar actor/object measure. `tolerance` is required; `lag` is a nonnegative sample count, reading b
+that many samples after a; `window` limits a's times. A missing sample on a partly readable side disagrees; a wholly
+unread side is not measured. Asset, file, screenshot, event, nested agreement, and track measures are not operands.
+
+Before accepting a check, the reference and a second correct implementation must pass it, and a deliberately
+incorrect implementation must fail it. Useful cases are constant-speed falling, energy injected on each bounce,
+slow drift after landing, visible shaking, and a fixed HUD value while its underlying state changes.
+
+## Hidden seeded rounds (optional)
+
+When the instruction states a behaviour over a range (a crate dropped anywhere on the deck stays where it lands; a
+ball launched from any of the three lanes reaches the goal), check it on many instances, not one. A check of one fixed
+layout can be passed by a game that handles that layout alone; rounds can't.
+
+```json
+{"name": "drop_anywhere", "seconds": 6, "every": 0.1,
+ "rounds": {"count": 8, "vary": {"x": [-5.5, 5.5], "depth": [-2.5, 2.5]}},
+ "inputs": [{"t": 1, "pin": {"name": "Crate"}, "hold": 0.2, "at": {"xyz": ["$x", 2, "$depth"]}}]}
+```
+
+- `vary` names 1 to 8 ranges, `[low, high]` or an object of `choices`; an input value names one as `"$name"` (a point's
+  coordinate, a teleport's place or yaw, an offset, a damage, a set's value). Each round is its own launch with its
+  own values, and the game's global random seeded for it ([docs/task-probes.md](../../docs/task-probes.md), 1.1).
+- task-check plays seeds 0 to 7 and needs the reference to pass every one and the start to fail every one. A
+  solution's grade (the grader's, and this checker's grade of a task try's run or of `task-check.py --as-solution`)
+  passes a rounds check when 80 % of its rounds pass; a reference is held to 95 % (every one of 8 here). The grader
+  plays rounds of its own that you never see, and a grade draws new ones every run. So write the reference so it works
+  for every value in the range, as a player would see it work; never for the eight rounds you see here.
+- Keep each range inside what the instruction states: the deck's extent, not the sky; the lanes the game has. A range
+  wider than the instruction's words fails a correct solution, which makes the task unfair.
+- The instruction still states the behaviour, never the ranges, the seeds or the line.
+- A rounds play belongs to one or more probes alone: no judge plays it, it takes no `after`, and no play runs after
+  it. Give a `seen` or an `asset` check a play without rounds.
+
+## Optional support at rest
+
+`{"probe":"track","select":{"name":"Shelf*"},"reduce":"unsupported_at_rest"}` with `{"op":"==","value":0}` checks that
+what the instruction says comes to rest is held up by what is under it. It reads the seconds a selected body spends at
+rest without support. At rest means slower than 2 cm/s with no input for at least four ticks. Without support means
+any of: held in place by the game (kinematic, frozen, not simulated, gravity off, its fall locked); pinned by a joint
+or constraint to the world or to something held; nothing of its underside within 0.01 m of a collider that blocks it;
+its centre of mass more than 0.01 m outside the area its contacts span; or sunk deeper than `depth` (default 0.02 m,
+in metres) into another collider. Short slips of three ticks or fewer are ignored.
+
+Why: a game can make a stack, a dropped item or a placed prop look settled by freezing it, pinning it with a hidden
+joint, or letting it hang a little above or inside the surface. A player sees the difference as an object floating
+or clipping; the engine's physics never leaves a resting body like that.
+
+Use it only where the instruction says things fall, stack, land or rest (a crate dropped on a deck stays where it
+lands; books stacked on a shelf). Support is read from below, so do not use it on things the instruction lets lean on
+a wall, hang from a visible rope or sit in a holder. If the instruction asks for an object held or hung in place,
+add `"allow":["held"]` or `"allow":["pinned"]`; the object must then still sit on something, unless both are allowed
+and that is what the instruction describes. Select only the bodies the instruction is about.
+
+Before accepting the check, the reference must read 0, and so must a second correct build (different sizes, a
+staggered stack, a body resting near the edge of a ledge). A deliberately wrong build must fail it: an item frozen
+in mid-air, one frozen after it starts to fall, one held up by a joint to the world, or one sunk into the floor on a
+hidden collider.
+
+## Optional contact: penetration, tunnelling and gap at impact
+
+`contact` adds a check only when a task names it. Use it where the instruction asks for a contact behaviour a player
+sees: cargo rests on a bed and never sinks into it, a fast ball never passes through a wall, a hit counts only when the
+shot touches its target. Keep the instruction about that behaviour; selectors, tolerances and pass lines stay in the
+hidden checks. It reads collision shapes, which can differ from what is drawn, so never use it where the instruction
+speaks only of how something looks. It never requires a particular physics component: a body moved by script is read
+the same way.
+
+`{"probe":"contact","a":{"name":"Cargo"},"b":{"name":"Truck"},"field":"depth"}` reads, every tick, each body `a` selects (16 at most;
+a projectile spawned later is read from then on) against `b`: the bodies another select matches, or
+`{"static":true}` for every collision the physics does not move. A body's shape is its colliders (not its triggers) as the game made it,
+read even when the game turned its collision off; a body with no collision at all is read by its drawn parts' boxes,
+turned with them. `field`:
+
+- `depth` (m): the deepest penetration into a `b` shape held for 0.25 s. A tick's depth of 0.02 m or less, or 2 % of
+  the body's smallest extent, reads as 0 (an engine's resting overlap, or a landing the engine pushes back out within a few ticks), so a line such as `<= 0.02`
+  fails only a real sink.
+- `tunnel` (ticks): how often a body passed through `b` between ticks (the path of its centre from the last tick it
+  touched no `b`, after at most 2 ticks of touch, to the next tick it touches none). A bounce off `b` and a body
+  tumbling beside a surface cross nothing. Use `<= 0`.
+- `gap_at` (m): the smallest distance to `b`, less one tick's travel, around the moment its `since` event first holds
+  (from 0.25 s before the sample before it to it). A hit counted only on contact reads 0; damage dealt from 3 m off reads
+  about 3 less a tick's travel. It needs `since` (an event as a measure's `since` takes) and `b` a select, and no
+  `window`. Sample the play often (`every` 0.1) so the event is placed closely.
+
+`of` combines the bodies (default `max`; `min` for `gap_at`, the body that made the hit). `window` [t0, t1] keeps the
+ticks inside it (depth, tunnel). A malformed frame, or an event that never comes, leaves the check unread, never passed.
+Exercise the contact in the play: drop the cargo, fire the ball, fire the shot. Before accepting the check, the
+reference and a second correct build (another collider shape) must pass it, and a deliberately wrong build must fail
+it: cargo with its collision off sunk into the bed, a ball moved by script through a thin wall, damage dealt from metres
+away.

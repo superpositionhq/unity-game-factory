@@ -16,7 +16,7 @@ class FakeMachine:
     def __init__(self):
         self.argvs = []
 
-    def job(self, label, argv, cwd, timeout, gpu=False):
+    def job(self, label, argv, cwd, timeout, gpu=False, env=None):
         self.argvs.append([str(a) for a in argv])
         return unity.Result(0, "", 1.0)
 

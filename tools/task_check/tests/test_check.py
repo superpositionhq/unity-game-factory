@@ -59,7 +59,7 @@ def grade(task, mode, start, reference=None, thresholds=None):
 
 class Grades(unittest.TestCase):
     def test_a_play_gets_its_seconds_and_300_s_as_the_labs_grader_allows(self):
-        """A play slower than its seconds and 300 s times out in the Lab's grader, start-up included, so it times out
+        """A play slower than its seconds and 300 s times out in the grader, start-up included, so it times out
         here too; `--timeout` only shortens that, and a task play's waits come on top."""
         self.assertEqual(check.play_timeout(20, 1800), 320)
         self.assertEqual(check.play_timeout(20, 60), 60)
@@ -78,7 +78,7 @@ class Grades(unittest.TestCase):
         self.assertEqual(timeouts, [(20, 320), (30, 330 + 13)])
 
     def test_a_build_gets_at_most_the_labs_1800_s(self):
-        """The Lab's grader gives a build 1800 s (its Grader's timeout), so a build slower than that fails there and
+        """The grader's grader gives a build 1800 s (its Grader's timeout), so a build slower than that fails there and
         stops here too: `--build-timeout` defaults to it and only ever shortens it."""
         self.assertEqual(check.BUILD_LIMIT, 1800)
         builds = []
@@ -95,7 +95,7 @@ class Grades(unittest.TestCase):
             self.assertEqual(builds, [got])
 
     def test_a_play_of_1200_s_is_read_and_gets_its_seconds_and_300_s(self):
-        """A task play may last up to 1200 s (probe 1.7.0, as the Lab's grader): it is read like any other, its time
+        """A task play may last up to 1200 s (probe 1.7.0, as the grader): it is read like any other, its time
         limit its seconds and 300 s within the default --timeout (1800 s), and a window late in it is read."""
         self.assertEqual(check.play_timeout(1200, 1800), 1500)
         timeouts = []
@@ -248,7 +248,7 @@ class Grades(unittest.TestCase):
                          "not asked: the start is checked on its probes, log_absent, file_exists and package")
 
     def test_the_start_runs_what_a_no_op_is_scored_on(self):
-        """The Lab scores a no-op on its log_absent, file_exists and package checks too, so the start runs them (a
+        """The grader scores a no-op on its log_absent, file_exists and package checks too, so the start runs them (a
         package check fails closed); build and boot stay unasked (the validator holds them to weight 0)."""
         task = task_with({"kind": "boot", "name": "boots_clean", "seconds": 10},
                          {"kind": "log_absent", "name": "no_exceptions", "pattern": "NullReferenceException"},
@@ -514,7 +514,7 @@ class Whole(unittest.TestCase):
 
     def test_a_check_the_checker_couldnt_run_makes_the_task_an_error(self):
         """A play that raised (a disk error, a folder another program holds) leaves its rows `the checker failed`: no
-        verdict on the task, which is checked again, as the Lab asks such a check again."""
+        verdict on the task, which is checked again, as the grader asks such a check again."""
 
         class Broken(FakeProject):
             def play(self, *args, **kwargs):
@@ -848,7 +848,7 @@ class FakeMachine:
     def __init__(self, editor="C:/Unity/6000.3.26f1/Editor/Unity.exe", answer=None, code=0):
         self.editor, self.answer, self.code, self.jobs = Path(editor), answer, code, []
 
-    def job(self, label, argv, cwd, timeout, gpu=False):
+    def job(self, label, argv, cwd, timeout, gpu=False, env=None):
         argv = [str(a) for a in argv]
         self.jobs.append({"label": label, "argv": argv, "cwd": Path(cwd), "timeout": timeout, "gpu": gpu})
         output = self.answer(argv, Path(cwd)) if self.answer else ""
