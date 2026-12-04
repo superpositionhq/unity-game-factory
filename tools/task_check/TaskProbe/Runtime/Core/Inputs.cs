@@ -679,6 +679,13 @@ namespace TaskProbe
             if (spots == null || spots.Count < (drag ? 2 : 1) || spots.Count > 16) { probe.Error($"inputs: the {t.Kind} {at} missed: it names no spots"); Miss(t.Kind, "spots", "it names no spots"); return; }
             foreach (var spot in spots)
             {
+                // An opted-in disabled touch is a harmless press on the shown button, as for click.
+                if (Json.Bool(row, "disabled") && spot is Dictionary<string, object> marked
+                    && UiScan.ShownDisabled(Json.Str(marked, "widget"), out var coveredDisabled) is string disabled)
+                {
+                    Miss(t.Kind, Json.Str(marked, "widget"), coveredDisabled == null ? "shown but disabled" : Covered);
+                    return;
+                }
                 if (!Spot(spot, out var point, out var named, out var target, out var many))
                 {
                     if (many != null)

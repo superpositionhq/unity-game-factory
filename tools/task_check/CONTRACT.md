@@ -770,6 +770,11 @@ control <path>`, `inputs: no device for <path>`), never a stop.
   loads.
   `probe.log` says where each went (`teleported next to <name>: asked (...) yaw ..., now at (...)`, `teleport_to skipped
   (no object matches)`).
+- Touch options (Lab game grader 1.50.3): a tap or drag that names a widget may carry
+  `"optional": true` (no miss if no visible widget matches) or `"disabled": true`
+  (a shown disabled button is treated as reached, doing nothing). Each option excuses only
+  that reason, for its own input time and widget. Covered controls, ambiguous matches,
+  invalid fingers and other misses remain failures. Unmarked touches retain their behaviour.
 - tap, drag: `{"t": 2.0, "tap": [0.5, 0.25], "finger": 1, "hold": 0.5}`, `{"t": 3.0, "drag": [{"widget":
   "MoveStick"}, [0.2, 0.6]], "finger": 0, "over": 0.3, "hold": 2.0}` (the checker writes `finger`, 0 when unset;
   `hold` and `over` only when set); a spot is a point `[fx, fy]` or a widget by its name. `Inputs.StartTouch` resolves every spot when the finger goes down (a point: fractions of

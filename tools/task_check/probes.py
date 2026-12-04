@@ -66,7 +66,7 @@ def needs(measure):
     if probe == "audio":
         return [{"kind": "audio", "select": measure["select"]}]
     if probe == "ui":
-        fields = UI_SIGNED if field in UI_WHOLE else [] if field == "count" else [field]
+        fields = UI_SIGNED if field in UI_WHOLE or ui_joins_rect(measure) else [] if field == "count" else [field]
         return [{"kind": "ui", "select": measure["select"], "fields": list(fields)}]
     if probe == "ground":
         place = {"xz": measure["xz"]} if measure["xz"] is not None else {"box": measure["box"], "grid": measure["grid"]}
@@ -253,6 +253,31 @@ def ui_text(rows):
     return " ".join(r["text"] for r in texts)
 
 
+def ui_joins_rect(measure):
+    """Whether a ui measure is a `text` one whose select has a `rect` (ui_rect_text): its query also asks each
+    element's rectangle (UI_SIGNED), to place it in the rect and in reading order (as the Lab's game grader 1.49.0)."""
+    return measure.get("field") == "text" and (measure.get("select") or {}).get("rect") is not None
+
+
+def ui_rect_text(rows, measure):
+    """Whether a ui measure of `text` whose select has a `rect` matches the text elements wholly inside that rect
+    joined in reading order (ui_text), when no element alone matched: words a game draws in separate pieces ("[E]"
+    and "Open", or "ADA" over "1200") read as one text. Only what is drawn is a row; an element with no size, no
+    rectangle, or reaching outside the rect is never joined; a select without a rect joins nothing (as the Lab's game
+    grader 1.49.0)."""
+    if not ui_joins_rect(measure):
+        return False
+    x0, y0, x1, y1 = (float(v) for v in measure["select"]["rect"])
+
+    def whole(r):
+        x, y, w, h = (r.get(k) for k in ("x", "y", "w", "h"))
+        return all(_count(v) for v in (x, y, w, h)) and w > 0 and h > 0 and \
+            x0 <= x and x + w <= x1 and y0 <= y and y + h <= y1
+
+    inside = [r for r in rows if whole(r)]
+    joined = ui_text(inside)
+    return bool(joined) and re.search(measure["match"], joined) is not None
+
 def ui_number(text):
     """The first number in `text`: digits with a decimal point and comma thousands (1,234 is 1234), negative when a
     minus sign stands before it after no letter or digit (a dash between two numbers is not a sign); None if none."""
@@ -425,11 +450,12 @@ NEVER = "its event never happened"  # why a measure whose `since` event never ca
 
 
 def holds(value, op, limit):
-    """Whether `value` meets an expect's `op` and literal `limit` (== and != within 1e-9)."""
+    """Whether `value` meets an expect's `op` and literal `limit` (==, !=, >= and <= within 1e-9)."""
+    equal = math.isclose(value, limit, rel_tol=1e-9, abs_tol=1e-9)
     if op in ("==", "!="):
-        equal = math.isclose(value, limit, rel_tol=1e-9, abs_tol=1e-9)
         return equal if op == "==" else not equal
-    return {">": value > limit, ">=": value >= limit, "<": value < limit, "<=": value <= limit}[op]
+    # a value at its limit holds >= and <= whatever a float's last bit says (the Lab's game grader 1.50.5)
+    return {">": value > limit, ">=": value >= limit or equal, "<": value < limit, "<=": value <= limit or equal}[op]
 
 
 def event_time(event, probe):
@@ -564,8 +590,10 @@ def series(measure, probe):
             elif whole is not ROWS:
                 out.append((s["t"], whole))
             else:
-                out.append((s["t"], combine([angled(measure, number(field_of(r, field), measure.get("match")))
-                                             for r in rows], measure["of"])))
+                values = [angled(measure, number(field_of(r, field), measure.get("match"))) for r in rows]
+                if probe_kind == "ui" and field == "text" and not any(values) and ui_rect_text(rows, measure):
+                    values = [1.0]  # the rect's text, its elements joined, as one element that matched
+                out.append((s["t"], combine(values, measure["of"])))
         return out
     values = [(s["t"], s.get("value") if isinstance(s.get("value"), dict) else {}) for s in samples]
     if probe_kind in ("camera", "light", "pieces", "screen", "audio", "ground", "drawn", "render", "world"):
@@ -658,14 +686,35 @@ def missed(probe, play=None):
     if not isinstance(rows, list):
         return None
     allowed = allowed_clicks(play)
+    touches = allowed_touches(play)
     return [r for r in rows if isinstance(r, dict) and r.get("kind") != "shot"
             and not (r.get("kind") == "click" and _count(r.get("t"))
                      and any(abs(r["t"] - t) < 1e-6 and r.get("target") == widget and r.get("why") == why
-                             for t, widget, why in allowed))]
+                             for t, widget, why in allowed))
+            and not (r.get("kind") in ("tap", "drag") and _count(r.get("t")) and _excused_touch(r, touches))]
 
 
 NOT_SHOWN = "no visible button matches it"  # the probe's why for a click no button took (an `optional` click's)
 DISABLED = "shown but disabled"  # its why for a click whose button is shown but disabled (a `disabled` click's)
+NO_WIDGET = "no visible widget matches it"  # its why for a touch whose widget isn't shown (an `optional` touch's)
+
+
+def allowed_touches(play):
+    """[(kind, t, widget, optional, disabled)] of every tap and drag of task play `play` on a widget (Lab game grader
+    1.50.3): a miss of one is allowed only when every touch of that kind, time and widget is marked for its why."""
+    found = play.get("inputs") if isinstance(play, dict) else None
+    return [("tap" if "tap" in i else "drag", float(i["t"]), s["widget"], bool(i.get("optional")),
+             bool(i.get("disabled")))
+            for i in found or [] if isinstance(i, dict) and ("tap" in i or "drag" in i)
+            for s in ([i["tap"]] if "tap" in i else i["drag"] if isinstance(i["drag"], list) else [])
+            if isinstance(s, dict) and isinstance(s.get("widget"), str)]
+
+
+def _excused_touch(row, touches):
+    same = [(optional, disabled) for kind, t, widget, optional, disabled in touches
+            if kind == row["kind"] and widget == row.get("target") and abs(t - row["t"]) < 1e-6]
+    return bool(same) and all((optional and row.get("why") == NO_WIDGET) or (disabled and row.get("why") == DISABLED)
+                              for optional, disabled in same)
 
 
 def allowed_clicks(play):
