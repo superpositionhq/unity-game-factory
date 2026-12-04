@@ -64,7 +64,7 @@ def check(layout):
             value = probes.reduce(tasks.measure(m), play.probe)
             held = value is not None and {">=": value >= line, "<=": value <= line, "==": value == line}[op]
             if name in should_fail:
-                t.ok(f"{layout}: {name} fails (read {value})", not held, value)
+                t.ok(f"{layout}: {name} fails (read {value})", value is not None and not held, value)
             elif layout in ("reference", "second") or name not in named:
                 t.ok(f"{layout}: {name} holds (read {value})", held, value)
             else:
