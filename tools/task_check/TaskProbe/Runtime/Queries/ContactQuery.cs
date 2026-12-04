@@ -3,9 +3,9 @@
 // read on the physics clock for each `a` object (the first 16 its select matches at that tick). Each sample drains the
 // frames since the previous sample. Row: [t, depth, size, gap, tunnel, step] in metres (contacts.py): depth, how far its
 // shapes are sunk into a b collider; size, its smallest extent; gap, how far its shapes are from the nearest b object
-// along the line between their centres (null with b static); tunnel, 1 when its shapes, moved from where they were at
-// the last tick they touched no b collider (the tick before, or before a touch of at most Touched ticks) to where they
-// are, cross a b collider, touching none now: it passed through b between ticks; step, how far it moved since the tick before.
+// along the line between their centres (null with b static); tunnel, 1 when the path of a shape's centre from where it
+// was at the last tick it touched no b collider (the tick before, or before a touch of at most Touched ticks) to where
+// it is crosses a b collider, touching none now: it passed through b between ticks (a turn never reads as one); step, how far it moved since the tick before.
 // Its shapes are its colliders as the game made
 // them, read even when disabled (not its triggers); an object with none is read by its renderers' bounds (a box).
 using System;
@@ -287,8 +287,16 @@ namespace TaskProbe
             return best.HasValue ? (object)best.Value : null;
         }
 
-        bool Crosses(Shape before, Vector3 motion, GameObject self, List<GameObject> targets) =>
-            motion.magnitude >= Margin && Reach(before, motion, self, targets) is float d && d > 0;
+        /// <summary>Whether the path of a shape's centre from where it was, along `motion`, crosses a b collider (its
+        /// turn on the way left out: a body tumbling beside a surface never moves its centre across it).</summary>
+        bool Crosses(Shape before, Vector3 motion, GameObject self, List<GameObject> targets)
+        {
+            var distance = motion.magnitude;
+            if (distance < Margin) return false;
+            foreach (var hit in Physics.RaycastAll(before.Centre, motion / distance, distance, ~0, QueryTriggerInteraction.Ignore))
+                if (IsB(hit.collider, self, targets)) return true;
+            return false;
+        }
 #endif
 
         public override void Sample(double t, Dictionary<string, object> sample)
