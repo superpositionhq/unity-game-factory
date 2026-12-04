@@ -5,11 +5,11 @@
 ### 2.24 Scene composition: `frame`, `sight`, `clearance`, `overlap`, `spacing`, `coverage`, `silhouette`
 
 How objects sit together and how the camera frames them, each read as one number (Lab game grader 1.52.0). Framing,
-sight and silhouette read what is **drawn** (an object's Renderers); clearance and overlap read **collision** (its
-Colliders); spacing reads places; coverage reads light. Every one is sampled like any measure (`window`,
-`at`, `agg`; default `last`) and none takes `since`. A select that matches more than 64 boxes or objects with shapes
-(1024 parts for a silhouette) has no value that sample, never 0. How to write a scene task with them:
-[scene-composition.md](scene-composition.md).
+sight and silhouette read what is **drawn** (an object's Renderers); clearance and overlap read **collision** (an
+object with no collider at all: its drawn parts' boxes, turned with them; else its Colliders); spacing reads places;
+coverage reads light. Every one is sampled like any measure (`window`, `at`, `agg`; default `last`) and none takes
+`since`. A select that matches more than 64 boxes or objects with shapes (1024 parts for a silhouette) has no value
+that sample, never 0. How to write a scene task with them: [scene-composition.md](scene-composition.md).
 
 - **`frame`** `{"probe": "frame", "select": <object select>, "field": F}`: how the player's camera frames what the
   select matches, by the drawn boxes of its Renderers (27 lattice points inside each box). `on_screen`: the

@@ -130,7 +130,8 @@ namespace TaskProbe
 
         /// <summary>An object's collision shapes (every enabled Collider at or under it that isn't a trigger), each
         /// {c, x, y, z, r}: a box, a segment (a capsule) or a point (a sphere) swept by a radius; a mesh collider or
-        /// another kind as its bounds' box (a mesh's local bounds, else the world bounds).</summary>
+        /// another kind as its bounds' box (a mesh's local bounds, else the world bounds). An object with no collider at
+        /// all: each drawn part's box, turned with it (a mesh's local bounds, another renderer's world bounds).</summary>
         public static List<Dictionary<string, object>> Shapes(GameObject go)
         {
             var out_ = new List<Dictionary<string, object>>();
@@ -178,6 +179,24 @@ namespace TaskProbe
                 }
             }
 #endif
+            if (out_.Count > 0) return out_;
+            // none: each drawn part by its own box, turned with it (an object the game makes solid by its own code)
+            foreach (var rd in go.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!rd.enabled || Find.IsOwn(rd)) continue;
+                var tr = rd.transform;
+                if (rd is MeshRenderer && rd.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null)
+                {
+                    var local = mf.sharedMesh.bounds;
+                    out_.Add(Box(tr.TransformPoint(local.center), tr.TransformVector(new Vector3(local.extents.x, 0f, 0f)),
+                        tr.TransformVector(new Vector3(0f, local.extents.y, 0f)), tr.TransformVector(new Vector3(0f, 0f, local.extents.z)), 0.0));
+                }
+                else
+                {
+                    var w = rd.bounds;
+                    out_.Add(Box(w.center, new Vector3(w.extents.x, 0f, 0f), new Vector3(0f, w.extents.y, 0f), new Vector3(0f, 0f, w.extents.z), 0.0));
+                }
+            }
             return out_;
         }
 
