@@ -165,15 +165,21 @@ than 10 qualifying threads, ship fewer tasks.
 **Where strong agents fail.** A strong agent tends to write the code and never check the outcome in the running
 game. Prefer threads that settled such outcomes, and give each one its own probe in a play that reaches the moment:
 
-- **Feedback that must show in play**: a HUD readout, a marker, a sound or an effect when the event happens (a play
-  that triggers the event, then `ui`, `drawn`, `audio`, `lit`);
-- **A look change**: colours, materials, dressing, HUD art (`drawn`, `lit`, `screen`, `pieces`, relative to the
-  start);
-- **Menu, pause and back flows**: Escape or Back closes what it opened and returns where it came from (a task play
-  with the keys, then `ui`);
+- **A mechanism judged in play**: a body, a load, a rope, a vehicle, water, a door with weight behaving right under
+  gentle and under hard input, coming to rest after the last push and never passing through what it rests on, over
+  several plays (docs/task-strength.md, sections 2 and 3);
+- **Scene composition judged in play**: a layout whose every goal is reachable, bounds that hold, structure that
+  stands, the player framed in tight and in open places, light where it is asked (a teleport to each spot, then the
+  outcome);
+- **What shows only once the game runs**: a supply that runs out, a countdown, a pursuer that gives up, a warning tied
+  to an approach, a range limit (a play that runs to the moment);
+- **The feature in a second place**: every other level, mode, round or screen the feature must hold in, a check each;
 - **A tuned outcome judged in play**: seen or not seen at a distance, holds or breaks under load, passable, winnable
   (a teleport to the spot, then the outcome);
-- **Many small requirements in one span**: one probe each, so a single dropped item shows.
+- **Many small requirements in one span**: one probe each, so a single dropped item shows;
+- **Feedback when the event happens**: a marker, a sound or an effect (`drawn`, `audio`, `lit`). A HUD readout is one
+  item that agrees with the game's state; a gameplay outcome is read from the world, never from the HUD's text about
+  it (docs/task-strength.md, "Widget text carries at most a quarter").
 
 Threads that strong agents solve in minutes: one system's logic, a feature whose outcome the code alone shows, a brief
 that points at the system. Hiding the list of problems (a brief that reports the symptoms a player meets, not a
@@ -312,6 +318,40 @@ checks of one mechanism. Every task meets all five:
 
 The validator cannot read these from a task's file, so they are judged in the session (section 6), as the person
 reviews each task.
+
+**Check strength and the task mix (owner, 2026-12-03).** Every task written from 2026-12-03 follows
+[docs/task-strength.md](../../docs/task-strength.md), which this skill does not repeat; each rule there has a worked
+example in this engine's probes:
+
+1. **Its lead.** The task carries one `lead:<kind>` tag (`physics`, `scene`, `ai`, `animation`, `procgen`, `save`,
+   `perf`, `audio`, `rules`, `hud`). Of every 5 tasks of a game, at most 1 is led by the HUD, menus or text, at least
+   2 by physics or a mechanism, at least 1 by scene composition (layout, placement, structure, camera framing, light,
+   level geometry that plays). In a casual-puzzle, board-card-strategy or narrative-adventure game (a `genre:` tag on
+   each task), tasks led by `rules`, `ai` or `procgen` count toward the 2. In a task not led by the HUD, checks that
+   read UI text or UI rectangles carry at most a quarter of the positive weight, in every genre.
+2. **A gameplay feature is checked through the game's state and what happens in the world, never through the words
+   on the HUD.** Fuel running out is the fuel at 0 and the engine stopped, not a "FUEL EMPTY" label; a car knocked out
+   is the car outside the ring, not a banner. A HUD text check passes a build that prints the right words over the
+   wrong state: it is the main reason the tasks measured so far were easy.
+3. **Coupled two-sided checks**: for each feature, a gentle play that must never do X and a hard play that must
+   always do X, the same measure on both.
+4. **Exercise minimums**: a required `*_exercised` probe on every task play that holds an outcome, proving the
+   behaviour happened enough to be judged.
+5. **Invariants over the whole play**: "never" and "always" as `min` or `max` over every sample at 0.1 s, on several
+   plays (other routes, other spots), never one reading at the end.
+6. **Shortcut counter-checks**: for each shortcut the task invites (presence only, less passes, nothing passes, one
+   value, sign not effect, always yes), its counter-check, as a rubric penalty item or a required weight-0 check where
+   the start passes it; and the hidden house-rule penalty for a controls manual left on screen.
+7. **Mechanisms the engine does not give**, checked through physical results (stillness after the last disturbance,
+   nothing rising above where it fell from, nothing inside a band it must not enter, things resting where they are
+   supported), never through which component a build used.
+8. **Fairness in the same rule**: name a second, different correct solution in the task's hidden notes
+   (`second_solution` in its `task.write` row of `tasks-workflow.jsonl`) and hold every check to it; checks read
+   results; hidden pass lines stay hidden; nothing asserts a name, order, format or timing the instruction does not
+   give.
+
+The validator holds every task with a lead tag to these (section 6); a task without one, every task written before
+2026-12-03, is not touched: never add a lead tag to a shipped or returned task.
 
 ## 2. Picking the commits
 
@@ -863,6 +903,13 @@ Fix what you find in the task before it is packed:
   `feature`, and a game with no task tagged `large-feature`. A game made before that date, fixed for a project that
   only warns on these, is validated with `--task-bar warn`: the same findings print as warnings. Never thin a task to
   pass: these are floors, and the aim is work a strong model cannot finish in one run.
+- **Check strength and the task mix (owner, 2026-12-03)**: on every task with a `lead:` tag the validator rejects a
+  task without the buyer's rubric or without a penalty item that names a probe, checks of UI text or UI rectangles
+  over 25% of the positive weight outside `lead:hud`, no two-sided pair, a task play with an outcome probe and no
+  `*_exercised` probe on it, fewer than 2 whole-play invariant probes on 2 task plays, and a task with no
+  `second_solution` note; on a game whose every task has a lead tag, the mix rule with its genre exception (docs/task-strength.md, sections 1 and 7).
+  `--strength-bar warn` makes these warnings, and a game started before 2026-12-04 06:00 UTC (its workflow.jsonl's
+  first row) gets them as warnings by default. A task without a lead tag is never held to them.
 - `limits`: 400 turns, 480 min, 150 USD, 1800 s tool timeout unless the task needs more; a long thread needs room.
 - `tools/validate-game.py` fails a game with fewer than 5 tasks or fewer than 4 `hard` ones, and a task that is
   `easy`, has no `seed.reference`, has fewer than 3 required probes of weight above 0 outside `still_works`, or has a
@@ -935,6 +982,9 @@ the reference fixes). The grader's half (`milestones`: probes, rubrics, question
 
 | pitfall | rule |
 |---|---|
+| a gameplay feature (fuel running out, a car knocked out, a wave cleared) was checked by reading the HUD's text, so a build that printed the words passed | read the world state the HUD reports; a HUD readout is one item; UI text at most a quarter of the weight outside `lead:hud` (docs/task-strength.md) |
+| a "never" was read once at the end of the play, or a play that never did the thing passed "nothing went wrong" | `min` or `max` over every sample at 0.1 s on several plays, and a required `*_exercised` probe on the same play (docs/task-strength.md, rules 2 and 3) |
+| one setting passed a feature check: crates glued to the truck, or thrown at any touch | a coupled two-sided pair: a gentle play that never does X and a hard play that always does X (docs/task-strength.md, rule 1) |
 | checks or log patterns shown in the brief | the agent gets the brief only |
 | an ask in the brief that no check reads (the Lab's review sends the game back for it) | read each task against its checks before packing (section 5, "Every ask has a check") |
 | a probe or its play relies on something only the reference has and the instruction never says (a widget or member name, a scene, an exact on-screen string, a teleport coordinate, a click or tap at a fixed screen point, a count of key presses that solves the reference's layout, a count of the parts the reference is made of): a correct solution built another way reads "nothing it selects was measured" or another number | everything a required probe or its play relies on is at the start commit or in the instruction's own words; else read what the player sees (section 5) |
@@ -1030,6 +1080,11 @@ the reference fixes). The grader's half (`milestones`: probes, rubrics, question
 
 ## 9. Examples
 
+This example shows the format of a whole task. It carries no `lead:` tag, as tasks written before 2026-12-03 do,
+and its HUD checks carry under a quarter of its weight. For which task to write and how strong its checks must be,
+the model is docs/task-strength.md, section 8: a physics-led task's two-sided pair, exercise minimums, whole-play
+invariants, penalty items and rubric. A task written today carries both.
+
 One whole task that follows every rule of this skill: a long thread's compound brief, observations only;
 `play_scene` and `play_args`; several probes for each ask, of what the player sees, in plays that reach its moment
 (thirty checks in all, section 1); the
@@ -1072,9 +1127,9 @@ task check: copy its shape, never its names or thresholds.
       {"name": "camera_higher_reversing", "kind": "probe", "weight": 2, "needs": ["boots_clean"], "describe": "Reversing with S, the camera sits higher than at the start.", "play": {"name": "reverse", "seconds": 10, "inputs": [{"t": 1, "key": "<Keyboard>/s", "press": true}, {"t": 8, "key": "<Keyboard>/s", "press": false}]}, "measure": {"probe": "camera", "field": "height", "window": [2, 8], "agg": "mean"}, "expect": {"op": ">=", "start_plus": 1}},
       {"name": "camera_further_back_steering", "kind": "probe", "weight": 2, "needs": ["boots_clean"], "describe": "Steering right with D, the camera sits further back than at the start.", "play": {"name": "steer_right", "seconds": 10, "inputs": [{"t": 1, "key": "<Keyboard>/w", "press": true}, {"t": 3, "key": "<Keyboard>/d", "press": true}, {"t": 7, "key": "<Keyboard>/d", "press": false}, {"t": 9, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "camera", "field": "distance", "window": [2, 9], "agg": "mean"}, "expect": {"op": ">=", "start_plus": 1.5}},
       {"name": "boat_in_view_in_left_turn", "kind": "probe", "weight": 3, "needs": ["boots_clean"], "describe": "Steered left through the turn at the fish market buoy, nothing stands between the camera and the boat.", "play": {"name": "market_turn_left", "seconds": 14, "every": 0.1, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_1"}, "distance": 12, "hold": 1}, {"t": 3, "key": "<Keyboard>/w", "press": true}, {"t": 5, "key": "<Keyboard>/a", "press": true}, {"t": 9, "key": "<Keyboard>/a", "press": false}, {"t": 12, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "camera", "field": "occluded", "window": [4, 12], "agg": "max"}, "expect": {"op": "<=", "value": 0}},
-      {"name": "lap_count_leaves_lap_1", "kind": "probe", "weight": 3, "needs": ["boots_clean"], "describe": "After the boat passes the last buoy, the top of the screen no longer shows lap 1 of 3.", "play": {"name": "round_last_buoy", "seconds": 12, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 9, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "ui", "select": {"kind": "text", "rect": [0.25, 0, 0.75, 0.15]}, "field": "text", "match": "LAP\\s*1\\s*/\\s*3", "of": "any", "at": "end"}, "expect": {"op": "<=", "value": 0}},
-      {"name": "lap_count_shows_lap_2_soon", "kind": "probe", "weight": 3, "needs": ["boots_clean"], "describe": "Within the last two seconds of rounding the last buoy, the top of the screen shows lap 2 of 3.", "play": {"name": "round_last_buoy", "seconds": 12, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 9, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "ui", "select": {"kind": "text", "rect": [0.25, 0, 0.75, 0.15]}, "field": "text", "match": "LAP\\s*2\\s*/\\s*3", "of": "any", "window": [10, 12], "agg": "max"}, "expect": {"op": ">=", "value": 1}},
-      {"name": "lap_count_holds_lap_2", "kind": "probe", "weight": 3, "needs": ["boots_clean"], "describe": "Driven on well past the last buoy, the top of the screen still shows lap 2 of 3.", "play": {"name": "round_last_buoy_long", "seconds": 16, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 13, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "ui", "select": {"kind": "text", "rect": [0.25, 0, 0.75, 0.15]}, "field": "text", "match": "LAP\\s*2\\s*/\\s*3", "of": "any", "at": "end"}, "expect": {"op": ">=", "value": 1}},
+      {"name": "lap_count_leaves_lap_1", "kind": "probe", "weight": 2, "needs": ["boots_clean"], "describe": "After the boat passes the last buoy, the top of the screen no longer shows lap 1 of 3.", "play": {"name": "round_last_buoy", "seconds": 12, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 9, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "ui", "select": {"kind": "text", "rect": [0.25, 0, 0.75, 0.15]}, "field": "text", "match": "LAP\\s*1\\s*/\\s*3", "of": "any", "at": "end"}, "expect": {"op": "<=", "value": 0}},
+      {"name": "lap_count_shows_lap_2_soon", "kind": "probe", "weight": 2, "needs": ["boots_clean"], "describe": "Within the last two seconds of rounding the last buoy, the top of the screen shows lap 2 of 3.", "play": {"name": "round_last_buoy", "seconds": 12, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 9, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "ui", "select": {"kind": "text", "rect": [0.25, 0, 0.75, 0.15]}, "field": "text", "match": "LAP\\s*2\\s*/\\s*3", "of": "any", "window": [10, 12], "agg": "max"}, "expect": {"op": ">=", "value": 1}},
+      {"name": "lap_count_holds_lap_2", "kind": "probe", "weight": 2, "needs": ["boots_clean"], "describe": "Driven on well past the last buoy, the top of the screen still shows lap 2 of 3.", "play": {"name": "round_last_buoy_long", "seconds": 16, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 13, "key": "<Keyboard>/w", "press": false}]}, "measure": {"probe": "ui", "select": {"kind": "text", "rect": [0.25, 0, 0.75, 0.15]}, "field": "text", "match": "LAP\\s*2\\s*/\\s*3", "of": "any", "at": "end"}, "expect": {"op": ">=", "value": 1}},
       {"name": "looks_as_asked", "kind": "judge", "weight": 1, "needs": ["boots_clean"], "before": true, "reference": true, "question": "Is the lap count easy to read, and do the quay lamps glow as in the BEFORE pictures?", "rubric": [{"key": "asked_lap_count_readable", "criterion": "The lap count at the top of the screen is easy to read at a glance against the water.", "required": true}, {"key": "keep_quay_lamps_glow", "criterion": "The lamps along the quay still glow as they do now (in the BEFORE pictures).", "required": true}], "plays": [{"name": "round_last_buoy", "seconds": 12, "inputs": [{"t": 2, "teleport_to": {"name": "Buoy_3"}, "distance": 4, "hold": 1}, {"t": 4, "key": "<Keyboard>/w", "press": true}, {"t": 9, "key": "<Keyboard>/w", "press": false}]}, {"name": "by_quay_lamps", "seconds": 6, "inputs": [{"t": 1, "teleport_to": {"name": "QuayLamp"}, "distance": 8, "hold": 4}]}]}
     ]},
     {"name": "still_works", "checks": [
