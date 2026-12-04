@@ -624,7 +624,9 @@ state is queued with every change, before the game's scripts (the probe runs at 
 System processes it at the next frame's start, so the game reads an input one frame after its time. A row is tried as a
 widget click (`click` true and a `widget`), a cursor move, a teleport_to, a teleport, a wait, a stage (`pin`, `damage`
 with `to`, `set` with `on`), a touch, then a key or axis, in that order; a row that is none of them is left out and not counted in `inputs_sent`, and a row without `t` is sent
-at 0. Inputs of one time go in the order the task wrote them. An unknown control is a `query_errors` line (`inputs: the
+at 0. A row with `t` 0 and a `seed` (a round of a play with `rounds`, `tools/task_rounds.py`) is read once, as the probe
+begins, before the first scene wakes: `UnityEngine.Random.InitState` with that seed, `probe.json` names that seed, and nothing is
+sent to the game. Inputs of one time go in the order the task wrote them. An unknown control is a `query_errors` line (`inputs: the
 keyboard has no key <x>`, `inputs: the mouse has no control <x>`, `inputs: the gamepad has no control <x>`, `inputs: no
 control <path>`, `inputs: no device for <path>`), never a stop.
 
