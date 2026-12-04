@@ -1620,7 +1620,7 @@ def task_semantic_errors(t):
                 errs.append(f'check {n}: a before/after judge needs a seed')
             if k == 'judge' and c.get('reference') and not ref:
                 errs.append(f'check {n}: a reference judge needs seed.reference')
-            if k == 'log_absent':
+            if k in ('log_absent', 'source_absent'):
                 try:
                     re.compile(c.get('pattern') or '')
                 except re.error as e:
