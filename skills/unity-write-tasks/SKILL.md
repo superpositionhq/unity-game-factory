@@ -1248,7 +1248,8 @@ the same way.
 `{"probe":"contact","a":{"name":"Cargo"},"b":{"name":"Truck"},"field":"depth"}` reads, every tick, each body `a` selects (16 at most;
 a projectile spawned later is read from then on) against `b`: the bodies another select matches, or
 `{"static":true}` for every collision the physics does not move. A body's shape is its colliders (not its triggers) as the game made it,
-read even when the game turned its collision off; a body with no collision at all is read by its drawn bounds. `field`:
+read even when the game turned its collision off; a body with no collision at all is read by its drawn parts' boxes,
+turned with them. `field`:
 
 - `depth` (m): the deepest penetration into a `b` shape held for 0.25 s. A tick's depth of 0.02 m or less, or 2 % of
   the body's smallest extent, reads as 0 (an engine's resting overlap, or a landing the engine pushes back out within a few ticks), so a line such as `<= 0.02`
