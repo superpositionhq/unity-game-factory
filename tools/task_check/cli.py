@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+import task_rounds  # tools/task_rounds.py (the checker runs with tools/ on its path)
+
 from . import check, judges, seeds, seen, settle, tasks, unity
 
 USAGE = __doc__
@@ -140,11 +142,21 @@ def main(argv=None):
                         help="don't play judge checks' plays or save their screenshots (by default each judge check's "
                              "screenshots of the start and the reference are saved under <task>/judge-shots/ to be "
                              "looked at)")
+    parser.add_argument("--seeds", default=None, metavar="SEEDS",
+                        help="the seeds a play with rounds is played on instead of the writer's 0-7: a range or a list "
+                             "(8-39, or 8,9,40); a fresh pool shows whether the reference passes rounds it wasn't tuned "
+                             "on. The pass rule is unchanged: the reference passes 95 percent of them, the start fails 95 "
+                             "percent, and each probe's detail says how many passed")
     parser.add_argument("--settle", action="store_true",
                         help="play nothing: settle each task's kept run in --out on the answers written for that run's "
                              "own judge pictures and seen crops (bound to them by their hashes and file times), and "
                              "write its final verdict (docs/task-check.md, \"Settling a run\")")
     args = parser.parse_args(argv)
+    if args.seeds is not None:
+        try:
+            task_rounds.SEEDS = task_rounds.parse_seeds(args.seeds)
+        except ValueError as exc:
+            parser.error(str(exc))
 
     repo = Path(args.repo).resolve()
     if not (repo / ".git").exists():
