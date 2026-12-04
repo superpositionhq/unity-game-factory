@@ -711,6 +711,26 @@ fix the game so the asked thing really appears on screen; never drop, repurpose 
 listed, with a note of what changed and why; when its play is not what fails, fix the game as new work on main and
 give the task a start and a reference on `starts/<task name>` that hold the fix (unity-check-tasks skill, section 9). Write both sides' scores in the task's notes (its `tasks-workflow.jsonl` row).
 
+### Scene composition checks
+
+A task about how a place is built (`lead:scene`: layout, placement, framing, sight lines, spacing, light) is graded
+by the scene composition measures, never by the HUD: `frame` (in the shot, how big, how centred, how hidden),
+`sight` (one place can see another), `clearance` (how far apart two sets stand; below 0 sunk in), `overlap` (nothing
+sunk into anything), `spacing` (even, symmetric, how many in a region), `coverage` (how much of an area is lit),
+`silhouette` (the outline drawn alone from the camera). [docs/scene-composition.md](../../docs/scene-composition.md)
+is the how-to with a worked task; docs/task-probes.md section 2.24 has every field. The short version:
+
+- say the composition in the instruction ("the stalls back off the road so carts pass"), never a number;
+- select by a tag or class the start already has, never a name only the reference gives a piece;
+- put the camera or the eye at the spot with the play's inputs (`teleport_to` an object the start has, with `face`),
+  and read `frame` or `sight` over a window after it;
+- what a player sees reads drawn bounds (`frame`, `sight`'s target, `silhouette`), what a body bumps into reads
+  collision (`clearance`, `overlap`): pick the one the ask is about;
+- lines at visible scale, from the start's and the reference's readings ("a metre clear" passes at 0.75 m; "evenly
+  spaced" is `nn_spread` at 0.15 or less); two-sided ("seen from the gate", "hidden from inside the tavern") and
+  whole-play (`min` or `max` over a play sampled every 0.1 s);
+- name a second correct layout (other positions, the same composition) and hold every check to it.
+
 ### Every ask has a check
 
 Before the game is packaged, read each task you wrote, its instruction against its checks, yourself; no tool or

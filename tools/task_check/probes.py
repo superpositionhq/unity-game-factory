@@ -19,7 +19,7 @@ import math
 import re
 
 from . import colour as grading
-from . import tasks
+from . import scene, tasks
 
 QUERIES_FORMAT = "game-probe-queries/1"
 EVERY = 0.5  # seconds between samples
@@ -80,7 +80,27 @@ def needs(measure):
         return [{"kind": "spawns", "component": measure["component"]}]
     if probe in ("render", "world"):
         return [{"kind": probe, "fields": [field]}]
+    if probe in tasks.SCENE:  # (Lab game grader 1.52.0) scene composition
+        return scene_needs(measure)
     return []  # log
+
+
+def scene_needs(measure):
+    """The probe queries a scene composition measure needs (Lab game grader 1.52.0, game_grader/scene.py): its camera
+    and drawn boxes (frame), its rays (sight), each select's collision shapes (clearance: the select's and `to`'s;
+    overlap), the objects' places (spacing), the light over a grid (coverage), the select drawn alone (silhouette)."""
+    probe = measure["probe"]
+    if probe == "sight":
+        return [{"kind": "sight", "from": measure["from"], "to": measure["to"]}]
+    if probe == "clearance":
+        return [{"kind": "shapes", "select": measure["select"]}, {"kind": "shapes", "select": measure["to"]}]
+    if probe == "overlap":
+        return [{"kind": "shapes", "select": measure["select"]}]
+    if probe == "spacing":
+        return [{"kind": "objects", "select": measure["select"], "fields": ["x", "y", "z"]}]
+    if probe == "coverage":
+        return [{"kind": "coverage", "box": measure["box"], "height": measure["height"], "grid": measure["grid"]}]
+    return [{"kind": probe, "select": measure["select"]}]  # frame, silhouette
 
 
 def all_needs(measure):
@@ -513,6 +533,10 @@ def series(measure, probe):
             else:  # height: y is up
                 out.append((t, row[2] - player[2]))
         return out
+    if probe_kind in tasks.SCENE:  # (Lab game grader 1.52.0) every field read by game_grader/scene.py
+        queries = needs(measure)
+        other = _samples(probe, query_id(queries[1])) if len(queries) > 1 else []
+        return scene.series(measure, _samples(probe, query_id(queries[0])), other, ground=(0, 2))
     (query,) = needs(measure)
     samples = _samples(probe, query_id(query))
     if probe_kind in ("objects", "widgets", "components", "ui"):

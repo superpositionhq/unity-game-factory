@@ -1321,11 +1321,12 @@ def task_play_errors(n, play, plays):
 
 
 def captures(value):
-    """Whether a measure or a play's inputs make the probe render a view of its own: a `drawn` measure, an objects or
-    components measure of `lit` or `glow` (read as rendered), or a select anywhere in it with `has.lit`."""
+    """Whether a measure or a play's inputs make the probe render a view of its own: a `drawn` or (Lab game grader
+    1.52.0) `silhouette` measure, an objects or components measure of `lit` or `glow` (read as rendered), or a select
+    anywhere in it with `has.lit`."""
     if isinstance(value, dict):
-        if value.get('probe') == 'drawn' or (value.get('probe') in ('objects', 'components')
-                                             and value.get('field') in ('lit', 'glow')):
+        if value.get('probe') in ('drawn', 'silhouette') or (
+                value.get('probe') in ('objects', 'components') and value.get('field') in ('lit', 'glow')):
             return True
         if isinstance(value.get('has'), dict) and value['has'].get('lit') is True:
             return True
@@ -1350,6 +1351,25 @@ def render_errors(checks):
     return [f'play {name} takes a render measure and also makes the probe render (check {capturing[name]}: a drawn, '
             'lit or glow reading, or a select with has.lit): give the render measure a play with none of them'
             for name in sorted(x for x in reads & set(capturing) if x)]
+
+
+def scene_errors(n, probe, field, measure):
+    """A scene composition measure's rules beyond the schema (Lab game grader 1.52.0): a spacing measure takes `plane`
+    exactly when it reads mirror and `box` exactly when it reads inside, a coverage measure `above` exactly when it
+    reads share, and a box [x0, z0, x1, z1] has x0 < x1 and z0 < z1."""
+    errs = []
+    if probe == 'spacing':
+        if (field == 'mirror') != (measure.get('plane') is not None):
+            errs.append(f'check {n}: a spacing measure takes `plane` exactly when its field is mirror')
+        if (field == 'inside') != (measure.get('box') is not None):
+            errs.append(f'check {n}: a spacing measure takes `box` exactly when its field is inside')
+    if probe == 'coverage' and (field == 'share') != (measure.get('above') is not None):
+        errs.append(f'check {n}: a coverage measure takes `above` exactly when its field is share')
+    box = measure.get('box')
+    if probe in ('spacing', 'coverage') and isinstance(box, list) and len(box) == 4 and \
+            not (box[0] < box[2] and box[1] < box[3]):
+        errs.append(f'check {n}: a {probe} box is [x0, z0, x1, z1] with x0 < x1 and z0 < z1')
+    return errs
 
 
 def probe_errors(c, seed, ref, plays):
@@ -1411,6 +1431,7 @@ def probe_errors(c, seed, ref, plays):
     if probe == 'pieces' and field in PIECE_TRIANGLES and not rel:
         errs.append(f'check {n}: how many triangles a fair build draws depends on the meshes it chose, so a pieces '
                     "measure's triangles threshold is calibrated or relative to the start, never a literal value")
+    errs.extend(scene_errors(n, probe, field, measure))
     if field in NEVER_LITERAL.get(probe, ()) and not rel:
         errs.append(f"check {n}: a {probe} measure's {field} depends on what a build chose, so its "
                     'threshold is calibrated or relative to the start, never a literal value')

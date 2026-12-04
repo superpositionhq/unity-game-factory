@@ -1,0 +1,122 @@
+{
+ "seconds": 4,
+ "shots": 0,
+ "every": 0.1,
+ "scene": "Assets/ProbeTests/scene/Made/MarketLab.unity",
+ "inputs": [
+  {
+   "t": 0.5,
+   "teleport_to": {
+    "tag": "Gate"
+   },
+   "distance": 1.5,
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "face": {
+    "xyz": [
+     0,
+     1.7,
+     0
+    ]
+   }
+  }
+ ],
+ "queries": [
+  {
+   "id": "q0c1e24b3e5",
+   "kind": "shapes",
+   "select": {
+    "tag": "Road"
+   }
+  },
+  {
+   "id": "q0f76ecb2ca",
+   "kind": "objects",
+   "select": {
+    "tag": "StreetLamp"
+   },
+   "fields": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  {
+   "id": "q23dc97debc",
+   "kind": "shapes",
+   "select": {
+    "tag": "Prop"
+   }
+  },
+  {
+   "id": "q26c4284090",
+   "kind": "shapes",
+   "select": {
+    "tag": "Stall"
+   }
+  },
+  {
+   "id": "q728c1fe1a8",
+   "kind": "sight",
+   "from": {
+    "object": {
+     "tag": "Gate"
+    },
+    "offset": [
+     0.0,
+     1.7,
+     0.0
+    ]
+   },
+   "to": {
+    "tag": "Watchtower"
+   }
+  },
+  {
+   "id": "q90bbad4cfd",
+   "kind": "frame",
+   "select": {
+    "tag": "Watchtower"
+   }
+  },
+  {
+   "id": "qe6acc47b80",
+   "kind": "silhouette",
+   "select": {
+    "tag": "Watchtower"
+   }
+  },
+  {
+   "id": "qf212c9e68c",
+   "kind": "sight",
+   "from": {
+    "object": {
+     "tag": "TavernHearth"
+    },
+    "offset": [
+     0.0,
+     1.7,
+     0.0
+    ]
+   },
+   "to": {
+    "tag": "Watchtower"
+   }
+  },
+  {
+   "id": "qfcbce71392",
+   "kind": "coverage",
+   "box": [
+    -12.0,
+    -6.0,
+    12.0,
+    6.0
+   ],
+   "height": 1.0,
+   "grid": 6
+  }
+ ]
+}
