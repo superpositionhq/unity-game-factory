@@ -45,6 +45,7 @@ import secrets
 import time
 from pathlib import Path
 
+import task_rounds  # tools/task_rounds.py (the checker runs with tools/ on its path)
 import task_rubric  # tools/task_rubric.py (the checker runs with tools/ on its path)
 
 from . import FORMAT, judges, probes, seeds, seen, tasks, unity, verdict
@@ -264,6 +265,7 @@ class Side:
         self.player = tasks.player(task)
         self._build = None
         self.played = {}  # play name -> unity.Played
+        self.rounds = {}  # a rounds play's name -> [(seed, values, the round's play)] (task_rounds), as played
         self.saves = []  # the plays whose saved data the copy holds now: the last that started clean, and those after it
         self.replays = {}  # play name -> what differed when it was played again for its saves (replay_note)
         self._editor = None
@@ -425,6 +427,8 @@ class Side:
         name = f"play_{play['name']}"
         if name in self.played:
             return self.played[name]
+        if play.get("seed") is not None:  # a round's play: it runs after none (task_rounds)
+            return self._run(play)
         named = tasks.task_plays(self.task)
         before = tasks.chain(self.task, play["name"])
         if before and self.saves != [f"play_{n}" for n in before]:
@@ -442,10 +446,35 @@ class Side:
 
     def _run(self, play, again=False):
         name = play["name"]
-        queries = probes.query_file(self.plan.get(name, []), play["every"])
-        shots = judges.play_shots(self.task).get(name, 2)  # as the grader plays it: a judge showing it asks more
-        return self._play(f"play_{name}", play["seconds"], shots, play["inputs"] or None, play=play, queries=queries,
+        planned = play.get("of", name)  # a round's play takes its rounds play's queries and shots
+        queries = probes.query_file(self.plan.get(planned, []), play["every"])
+        shots = judges.play_shots(self.task).get(planned, 2)  # as the grader plays it: a judge showing it asks more
+        sent = ([task_rounds.seed_row(play["seed"])] if play.get("seed") is not None else []) + (play["inputs"] or [])
+        return self._play(f"play_{name}", play["seconds"], shots, sent or None, play=play, queries=queries,
                           every=play["every"], waits=tasks.waited(play), again=again)
+
+    def rounds_of(self, play):
+        """[(seed, values, the round's play)] of rounds play `play`: the writer's seeds (task_rounds.WRITER_SEEDS),
+        each round played once from a fresh launch with its seed sent first; one whose play missed an input or wrote
+        no probe file drawn again with a derived seed, at most task_rounds.REDRAWS times (the last one kept)."""
+        if play["name"] not in self.rounds:
+            found = []
+            for seed in task_rounds.WRITER_SEEDS:
+                for attempt in range(task_rounds.REDRAWS + 1):
+                    drawn = seed if attempt == 0 else task_rounds.redraw(seed, attempt)
+                    values = task_rounds.values(play["rounds"]["vary"], drawn)
+                    one = {**tasks.play(task_rounds.round_play(play, drawn, values)), "seed": drawn,
+                           "of": play["name"]}
+                    p = self.probe_play(one) if self.built() else None
+                    if p is None or (p.probe is not None and not probes.missed(p.probe, one)):
+                        break
+                found.append((drawn, values, one))
+            self.rounds[play["name"]] = found
+        return self.rounds[play["name"]]
+
+    def round_values(self, check):
+        """[(seed, value or None, why none)] of probe `check` on a rounds play, one per round."""
+        return [(seed, *self.value({**check, "play": one})) for seed, _, one in self.rounds_of(check["play"])]
 
     def boots(self):
         """The boot plays this task's checks run (seconds): its boot checks, and 60 s for a log_absent check."""
@@ -506,10 +535,16 @@ class Side:
             return seen.read(check, self.name, found, (self.answers or {}).get(check["name"]))
         if not self.built():
             return None, f"{self.why_unbuilt()}, so it wasn't played"
+        if isinstance(check["play"], dict) and check["play"].get("rounds") is not None:  # its rounds' median
+            found = self.round_values(check)
+            value = task_rounds.median(v for _, v, _ in found)
+            return value, None if value is not None else next((w for _, _, w in found if w), "no round measured")
         p = self.probe_play(check["play"])
         return probes.measured(measure, p.probe, p.log)
 
 
+
+AS_SOLUTION = False  # task-check.py --as-solution: the reference graded as a solution's grade (GRADE_SHARE)
 class Grade:
     """The checks of one side as a solution's grade would run them. `mode` "reference": every check but judges (a
     package check and a retired check fail closed), of the reference or of `side` (an agent's game, task-try.py);
@@ -524,6 +559,9 @@ class Grade:
     def __init__(self, task, mode, start, reference, thresholds, side=None):
         self.task, self.mode, self.start, self.reference = task, mode, start, reference
         self.side = side or (reference if mode == "reference" else start)  # `side`: an agent's game graded as a solution
+        # a solution's grade (an agent's game, or the reference with --as-solution) passes a rounds check at the Lab's
+        # GRADE_SHARE; a task's reference is held to SHARE, as the Lab's check of a task holds it
+        self.solution = side is not None or AS_SOLUTION
         self.thresholds = thresholds
         self.measured = {}
 
@@ -540,6 +578,29 @@ class Grade:
             raise found
         return found
 
+    def rounds_check(self, check, limit, start, fix):
+        """A probe on a play with rounds (task_rounds): each of the writer's rounds against the line (a relative one
+        made from the medians of the start's and the reference's rounds); the reference passes when at least
+        task_rounds.SHARE of its rounds pass, the start passes when more than 1 - SHARE of its rounds do (it must fail
+        SHARE of them), as the Lab's VM check holds them on its own rounds."""
+        if not self.side.built():
+            return False, f"{self.side.why_unbuilt()}, so it wasn't played"
+        op, rows = check["expect"]["op"], []
+        for seed, value, why in self.side.round_values(check):
+            rows.append({"seed": seed, "value": value, "passed": value is not None and verdict.passes(value, op, limit),
+                         **({"why": why} if why else {})})
+        passed = sum(1 for r in rows if r["passed"])
+        self.measured[check["name"]] = {"value": task_rounds.median(r["value"] for r in rows), "threshold": limit,
+                                        "start": start, "fix": fix, "rounds": rows}
+        share = passed / len(rows)
+        line = task_rounds.GRADE_SHARE if self.solution else task_rounds.SHARE
+        ok = share > 1 - task_rounds.SHARE + 1e-9 if self.mode == "start" else share >= line - 1e-9
+        detail = verdict.describe(check, self.measured[check["name"]]["value"], limit, start, fix)
+        failed = next((r for r in rows if not r["passed"]), None)
+        return ok, detail.replace(" | measured ", f" | {task_rounds.said(passed, len(rows))}, median ", 1) + (
+            f"; seed {failed['seed']} measured {probes.fmt(failed['value'])}" + (
+                f": {failed['why']}" if failed.get("why") else "") if failed else "")
+
     def probe_check(self, check):
         calibrated = tasks.relative(check) == "calibrate"
         try:
@@ -549,6 +610,8 @@ class Grade:
             self.measured[check["name"]] = {"value": value, "threshold": None, "start": exc.start, "fix": exc.fix}
             broken = self.reference_unlanded(check["play"]) if calibrated else None
             return self.task_error(check, broken) if broken else (False, f"uncalibrated: {exc}")
+        if isinstance(check["play"], dict) and check["play"].get("rounds") is not None:
+            return self.rounds_check(check, limit, start, fix)
         value, why = self.side.value(check)
         self.measured[check["name"]] = {"value": value, "threshold": limit, "start": start, "fix": fix}
         broken = self.reference_unlanded(check["play"]) if calibrated else None

@@ -287,6 +287,9 @@ def play(p):
     them (place)."""
     if isinstance(p, str):
         return p
+    if p.get("rounds") is not None:  # its inputs as written ("$name" values): each round's are filled in (task_rounds)
+        return {**play({**{k: v for k, v in p.items() if k != "rounds"}, "inputs": []}),
+                "inputs": list(p.get("inputs") or []), "rounds": p["rounds"]}
     out = {"name": p["name"], "seconds": int(p["seconds"]), "inputs": inputs(p.get("inputs")),
            "every": float(p["every"]) if p.get("every") is not None else None, "after": list(p.get("after") or [])}
     if "scene" in p:
