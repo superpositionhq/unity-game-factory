@@ -998,6 +998,22 @@ class Plays(unittest.TestCase):
             crashed = unity.Project(tmp, FakeMachine(answer=lambda argv, cwd: "", code=1), "t").play(5, 2, 60)
             self.assertEqual((crashed.exit_code, crashed.probe), (1, None))
 
+    def test_a_probe_file_that_cannot_be_read_is_the_machines_error_never_a_play_with_no_probe(self):
+        for written in (b'{"format": "unity-probe/1", "ended": "ti', b"not json"):
+            with tempfile.TemporaryDirectory() as tmp:
+                def answer(argv, cwd, written=written):
+                    spec = json.loads(Path(after(argv, "-taskProbe")).read_text(encoding="utf-8"))
+                    (Path(spec["out"]) / "probe.json").write_bytes(written)
+                    return ""
+
+                project = unity.Project(tmp, FakeMachine(answer=answer), "t")
+                project.player().parent.mkdir(parents=True)
+                project.player().write_bytes(b"")
+                with self.assertRaises(unity.ProbeUnreadable) as raised:
+                    project.play(5, 2, 60)
+                self.assertIn(f"({len(written)} bytes) could not be read", str(raised.exception))
+                self.assertTrue(issubclass(unity.ProbeUnreadable, unity.MachineError), "check_task reports it as ERROR")
+
     @unittest.skipUnless(sys.platform == "win32", "Windows file sharing")
     def test_a_play_after_a_killed_one_waits_for_its_files_and_never_reads_them(self):
         with tempfile.TemporaryDirectory() as tmp:
