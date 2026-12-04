@@ -1609,7 +1609,7 @@ class Schema(unittest.TestCase):
     S = vg.SCHEMAS['game-task']
     KINDS = ('player', 'objects', 'components', 'widgets', 'camera', 'light', 'grading', 'spawns', 'log', 'asset',
              'trace', 'pieces', 'screen', 'audio', 'ground', 'ui', 'drawn', 'render', 'world')   # the probe kinds (contract section 2)
-    GRADER_KINDS = ('seen',)   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
+    GRADER_KINDS = ('seen', 'track', 'agree')   # measures the grader reads from a play's screenshots, never the probe (task-probes.md 2.22)
     MEASURE = {kind: ref.split('/')[-1]
                for kind, ref in S['$defs']['Probe']['properties']['measure']['discriminator']['mapping'].items()}
     SHAPE = {kind: ref.split('/')[-1]   # the check kinds' definitions
@@ -1617,6 +1617,7 @@ class Schema(unittest.TestCase):
     RUBRIC = [{'key': 'k', 'criterion': 'x'}]
     # a valid check of each kind, given its name and kind where it is used
     CHECKS = {'build': {}, 'boot': {'seconds': 60}, 'package': {}, 'log_absent': {'pattern': 'Error'},
+              'source_absent': {'pattern': 'TaskProbe'},
               'file_exists': {'glob': '*.cs'}, 'judge': {'question': 'q', 'rubric': RUBRIC},
               'code_judge': {'question': 'q', 'rubric': RUBRIC}, 'actions_judge': {'question': 'q', 'rubric': RUBRIC},
               'probe': probe_check({'probe': 'log', 'pattern': 'Error'})}
