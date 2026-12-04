@@ -383,6 +383,7 @@ def try_task(repo, task, raw, scratch, out_dir, agent, exe, runs=1, model=None, 
             seeds.materialize(repo, sha, scratch / label)
             sides[label], machines[label] = side(label, scratch / label, task, direct, timeout, build_timeout, evidence,
                                                  log, at_least=opens)
+            sides[label].commit = (repo, sha)  # read from the commit itself (source.committed)
             # the editor the agent is told of: the start's alone, never the reference's (read before a build may
             # upgrade the copy)
             if label == "start":

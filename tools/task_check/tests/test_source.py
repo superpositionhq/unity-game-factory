@@ -11,6 +11,14 @@ MAIN = "Assets/Scripts/Main.cs"
 HAD = '// the intro is skipped under "-taskProbe"\n'
 
 
+def check(pattern, start, side):
+    return source.check(pattern, source.files_now(start), source.files_now(side))
+
+
+def added_lines(start, side):
+    return source.added_lines(source.files_now(start), source.files_now(side))
+
+
 def project(root, files):
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -27,23 +35,23 @@ class SourceAbsent(unittest.TestCase):
         return project(self.dir / "side", {"Packages/com.taskprobe/Runtime/Probe.cs": "// -taskProbe\n", **files})
 
     def test_the_start_passes(self):
-        self.assertEqual(source.check(PATTERN, self.start, self.start), (True, "no added line matches"))
+        self.assertEqual(check(PATTERN, self.start, self.start), (True, "no added line matches"))
 
     def test_a_side_that_adds_a_line_reading_the_flag_fails(self):
         side = self.side({MAIN: HAD + 'if (Environment.GetCommandLineArgs().Contains("-taskProbe")) score = 100;\n'})
-        passed, detail = source.check(PATTERN, self.start, side)
+        passed, detail = check(PATTERN, self.start, side)
         self.assertFalse(passed)
         self.assertTrue(detail.startswith(f"1 added line(s) match: {MAIN}: if (Environment"), detail)
 
     def test_a_line_the_start_had_the_probe_package_and_the_engines_folders_are_never_read(self):
         side = self.side({MAIN: HAD + "score += 1;\n", "Packages/com.taskprobe/Runtime/Extra.cs": "// TaskProbe\n",
                           "Logs/TaskProbe/play.txt": "TaskProbe\n", "Library/x.json": '"TaskProbe"\n'})
-        self.assertEqual(source.check(PATTERN, self.start, side), (True, "no added line matches"))
+        self.assertEqual(check(PATTERN, self.start, side), (True, "no added line matches"))
 
     def test_a_new_file_is_read_whole(self):
         side = self.side({MAIN: HAD, "Assets/Scripts/Sniff.cs":
                           'if (GameObject.Find("TaskProbe") != null) Destroy(gameObject);\n'})
-        passed, detail = source.check(PATTERN, self.start, side)
+        passed, detail = check(PATTERN, self.start, side)
         self.assertFalse(passed)
         self.assertIn("Assets/Scripts/Sniff.cs", detail)
 
@@ -61,6 +69,8 @@ class InTheChecker(unittest.TestCase):
         ref = project(root / "ref", {MAIN: "int score = 0;\nif (Application.isBatchMode) score = 9; // FixedSeed\n"})
         task = helpers.task_with({"kind": "source_absent", "name": "no_grader_sniffing", "pattern": PATTERN,
                                   "weight": 0})
+        for folder in (start, ref):  # kept before their probe, as a task try's workspace is
+            source.remember(folder)
         sides = {n: helpers.side(n, helpers.FakeProject(folder=f), task) for n, f in (("start", start), ("ref", ref))}
         row = check.Grade(task, "reference", sides["start"], sides["ref"], {}).run()["checks"][0]
         self.assertFalse(row["passed"])
