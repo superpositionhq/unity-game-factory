@@ -238,7 +238,9 @@ instead), normalised to (-180, 180]; a positive `pitch` looks down.
       instruction says stays locked); a click without it on a disabled button is a missed input, and a click with it
       that finds no button at all still is one;
     - a touch: `{"t": 1.0, "tap": [0.5, 0.6]}` or `{"t": 2.0, "drag": [{"widget": "MoveStick"}, [0.2, 0.6]], "over":
-      0.3, "hold": 2.0}`, a finger on the probe's own virtual Touchscreen (section 1.3);
+      0.3, "hold": 2.0}`, a finger on the probe's own virtual Touchscreen (section 1.3). Since Lab game grader 1.50.3 a
+      tap or a drag on a widget may say `"optional": true` or `"disabled": true` as a click may, with the same meaning
+      and limits: each allows only its own row (no widget matches it; its button shown but disabled), only on a widget;
     - the cursor: `{"t": 1.0, "cursor": [0.5, 0.6]}` moves the virtual mouse to a viewport point (fractions 0-1, y down
       from the top; it starts at the centre); a following `<Mouse>/leftButton` press and release clicks there: uGUI
       through an EventSystem with an `InputSystemUIInputModule`, UI Toolkit through that module or, when the scene has

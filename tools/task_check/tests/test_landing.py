@@ -121,6 +121,25 @@ class Landing(unittest.TestCase):
         self.assertEqual(start["checks"][0]["detail"], "The hero stands on the ground. | the play's input did not land: "
                                                        "click Continue at 1 s (no visible button takes it)")
 
+    def test_a_marked_touch_is_excused_only_for_its_own_reason(self):
+        """(Lab game grader 1.50.3) a tap or drag on a widget may be `optional` (no widget matches it) or `disabled`
+        (its button shown disabled), as a click may; each mark allows only its own why, and an unmarked touch at the
+        same time and widget keeps the miss."""
+        absent = {"t": 1.5, "kind": "tap", "target": "Confirm", "why": probes.NO_WIDGET}
+        off = {**absent, "why": probes.DISABLED}
+        drag = {"t": 2.0, "kind": "drag", "target": "Stick", "why": probes.NO_WIDGET}
+        marked = {"inputs": [{"t": 1.5, "tap": {"widget": "Confirm"}, "optional": True},
+                             {"t": 2.0, "drag": [{"widget": "Stick"}, [0.5, 0.5]], "optional": True}]}
+        self.assertEqual(probes.missed({"inputs_missed": [absent, drag]}, marked), [])
+        self.assertEqual(probes.missed({"inputs_missed": [off]}, marked), [off], "optional never allows disabled")
+        disabled = {"inputs": [{"t": 1.5, "tap": {"widget": "Confirm"}, "disabled": True}]}
+        self.assertEqual(probes.missed({"inputs_missed": [off]}, disabled), [])
+        self.assertEqual(probes.missed({"inputs_missed": [absent]}, disabled), [absent])
+        plain = {"inputs": [{"t": 1.5, "tap": {"widget": "Confirm"}}]}
+        self.assertEqual(probes.missed({"inputs_missed": [absent]}, plain), [absent], "unmarked, as before")
+        both = {"inputs": [*marked["inputs"], {"t": 1.5, "tap": {"widget": "Confirm"}, "finger": 1}]}
+        self.assertEqual(probes.missed({"inputs_missed": [absent]}, both), [absent])
+
     def test_a_click_on_text_shown_in_two_places_is_a_miss_no_mark_allows(self):
         """A click no button takes is made on its text as shown by the probe itself (probe 1.7.0, Inputs.ClickText):
         a text that reads it in one place is clicked and leaves no row; one shown in two places or more is a miss
