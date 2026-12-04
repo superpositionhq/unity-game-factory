@@ -703,6 +703,21 @@ class CodexHome(unittest.TestCase):
                                "enabled": False}])
             trial.put_login_back(folder, home)
 
+    def test_a_skill_nested_deeper_in_a_skills_folder_is_turned_off_too(self):
+        """Codex finds a SKILL.md at any depth: a backup folder of old copies must not reach the agent under test."""
+        import tomllib
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home, folder = Path(tmp) / "user", Path(tmp) / "run1" / "game.codex-home"
+            write(home, ".codex/auth.json", text='{"token": "a"}')
+            write(home, ".agents/skills/backup/2026-11-01/one/SKILL.md", ".codex/skills/two/SKILL.md")
+            trial.clean_codex_home(folder, home)
+            config = tomllib.loads((folder / "config.toml").read_text(encoding="utf-8"))
+            self.assertIn({"path": os.path.realpath(home / ".agents" / "skills" / "backup" / "2026-11-01" / "one"
+                                                    / "SKILL.md"), "enabled": False}, config["skills"]["config"])
+            self.assertEqual(len(config["skills"]["config"]), 2)
+            trial.put_login_back(folder, home)
+
 
 class Main(unittest.TestCase):
     def test_the_transcript_is_read_for_every_place_that_holds_the_answer_or_its_measures(self):
