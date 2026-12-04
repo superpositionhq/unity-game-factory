@@ -1002,6 +1002,10 @@ def check_task(repo, task, raw, scratch, out_dir, keep=False, direct=False, time
         valid, why, notes = answered(task, result, start_grade, valid, why, notes)
         result.update(probes=probe_values(task, ref_grade, start_grade), start_checks=start_grade["checks"],
                       reference_checks=ref_grade["checks"] if ref_grade else [])
+        for label, graded in (("start", start_grade), ("reference", ref_grade)):  # the rubric's score of each side
+            if graded and graded.get("rubric"):
+                result[f"{label}_rubric"] = graded["rubric"]
+                log(f"{label}: rubric score {graded['rubric']['score']}")
         if failed_rows:  # a check the checker couldn't run says nothing of the task: no verdict until it runs again
             return finish("ERROR", [f"the checker couldn't run a check, so this is no verdict on the task (fix the "
                                     f"machine and check it again): {failed_rows[0]}"] + failed_rows[1:], notes)
