@@ -71,6 +71,7 @@
               "audio": "#/$defs/AudioMeasure",
               "camera": "#/$defs/CameraMeasure",
               "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
               "drawn": "#/$defs/DrawnMeasure",
               "grading": "#/$defs/GradingMeasure",
               "ground": "#/$defs/GroundMeasure",
@@ -157,6 +158,9 @@
             },
             {
               "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
             }
           ],
           "title": "A"
@@ -169,6 +173,7 @@
               "audio": "#/$defs/AudioMeasure",
               "camera": "#/$defs/CameraMeasure",
               "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
               "drawn": "#/$defs/DrawnMeasure",
               "grading": "#/$defs/GradingMeasure",
               "ground": "#/$defs/GroundMeasure",
@@ -255,6 +260,9 @@
             },
             {
               "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
             }
           ],
           "title": "B"
@@ -1398,6 +1406,94 @@
       "title": "ComponentsMeasure",
       "type": "object"
     },
+    "ContactMeasure": {
+      "additionalProperties": false,
+      "description": "(Lab game grader 1.53.0; docs/planning/2026-12-03_verifier-strength/decisions.md, WP5) What the objects `a` selects\ndo where they meet `b` (the objects another select matches, or {\"static\": true}: every static collision), read every\nphysics frame of the play for each `a` object (the first 16 its select matches at that frame; a projectile the game\nspawns later is read from then on), reduced per object and over them by `of` (default max; min for gap_at). Its\nshape: its colliders as the game made them, read even when disabled; an object with none by its renderers' bounds.\ndepth: the deepest penetration (m) of its shape into a `b` shape held 3 frames in a row, a frame's of 0.02 m or 2 %\nof its smallest extent or less read as 0 (an engine's resting overlap). tunnel: the frames it passed through a `b`\nbetween frames (touching no `b` shape, its shape swept from the last frame it touched none, after at most 2 frames\nof touch, crosses one). gap_at: its smallest distance (m) from a `b` shape, less how far it moved since the frame\nbefore, over the frames around the moment `since` first held (from 0.25 s before the sample before it to it): a hit\nthat counts only on contact reads 0. gap_at needs `since` and `b` a select, and takes no window. `window` [t0, t1]\nkeeps the frames inside it (depth, tunnel).",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/Select"
+        },
+        "b": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Select"
+            },
+            {
+              "$ref": "#/$defs/Statics"
+            }
+          ],
+          "title": "B"
+        },
+        "field": {
+          "enum": [
+            "depth",
+            "tunnel",
+            "gap_at"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "enum": [
+                "max",
+                "min",
+                "mean",
+                "sum"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Of"
+        },
+        "probe": {
+          "const": "contact",
+          "title": "Probe",
+          "type": "string"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Event"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "window": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window"
+        }
+      },
+      "required": [
+        "probe",
+        "a",
+        "b",
+        "field"
+      ],
+      "title": "ContactMeasure",
+      "type": "object"
+    },
     "Criterion": {
       "additionalProperties": false,
       "description": "One rubric item: the buyer's fields (Rubric \u5b57\u6bb5) and `checks`, the Lab's.",
@@ -1827,6 +1923,7 @@
               "audio": "#/$defs/AudioMeasure",
               "camera": "#/$defs/CameraMeasure",
               "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
               "drawn": "#/$defs/DrawnMeasure",
               "grading": "#/$defs/GradingMeasure",
               "ground": "#/$defs/GroundMeasure",
@@ -1913,6 +2010,9 @@
             },
             {
               "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
             }
           ],
           "title": "Measure"
@@ -3690,6 +3790,7 @@
               "audio": "#/$defs/AudioMeasure",
               "camera": "#/$defs/CameraMeasure",
               "components": "#/$defs/ComponentsMeasure",
+              "contact": "#/$defs/ContactMeasure",
               "drawn": "#/$defs/DrawnMeasure",
               "grading": "#/$defs/GradingMeasure",
               "ground": "#/$defs/GroundMeasure",
@@ -3776,6 +3877,9 @@
             },
             {
               "$ref": "#/$defs/AgreeMeasure"
+            },
+            {
+              "$ref": "#/$defs/ContactMeasure"
             }
           ],
           "title": "Measure"
@@ -4774,6 +4878,22 @@
         "start_times"
       ],
       "title": "StartTimes",
+      "type": "object"
+    },
+    "Statics": {
+      "additionalProperties": false,
+      "description": "A contact measure's `b` as every static collision: each collider with no Rigidbody or a kinematic one, not a CharacterController.",
+      "properties": {
+        "static": {
+          "const": true,
+          "title": "Static",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "static"
+      ],
+      "title": "Statics",
       "type": "object"
     },
     "Tap": {

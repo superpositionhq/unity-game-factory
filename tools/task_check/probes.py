@@ -19,7 +19,7 @@ import math
 import re
 
 from . import colour as grading
-from . import tasks, tracks
+from . import contacts, tasks, tracks
 
 QUERIES_FORMAT = "game-probe-queries/1"
 EVERY = 0.5  # seconds between samples
@@ -84,6 +84,8 @@ def needs(measure):
         return [{"kind": "track", "select": measure["select"]}]
     if probe == "agree":
         return needs(measure["a"]) + needs(measure["b"])
+    if probe == "contact":  # (Lab game grader 1.53.0) its a bodies read against b every tick
+        return [{"kind": "contact", "a": measure["a"], "b": measure["b"]}]
     return []  # log
 
 
@@ -674,6 +676,8 @@ def measured(measure, probe, log=""):
         return track_value(measure, probe)
     if measure["probe"] == "agree":
         return agree_value(measure, probe)
+    if measure["probe"] == "contact":
+        return contact_value(measure, probe)
     since = None
     if measure.get("since") is not None:
         since, why = event_time(measure["since"], probe)
@@ -831,3 +835,36 @@ def agree_value(measure, probe):
     if found is None:
         return None, f"no samples in the window (the play ended at {fmt(ended(probe))} s)"
     return found, None
+
+
+def contact_value(measure, probe, scale=1.0):
+    """(a contact measure as one number in the engine's units (m), or None; why none), as the Lab's grader reads
+    one (game_grader.contacts): each a body's frames (a sample's rows: {name, frames [[t, depth, size, gap, tunnel,
+    step]]}) reduced, then combined over the bodies by `of` (max; min for gap_at)."""
+    bodies = {}
+    for s in _samples(probe, query_id(needs(measure)[0])):
+        for r in s.get("rows") or []:
+            if isinstance(r, dict) and isinstance(r.get("name"), str) and isinstance(r.get("frames"), list):
+                bodies.setdefault(r["name"], []).extend(r["frames"])
+    if not bodies:
+        return None, "no body read (its a select matched nothing, or the play took no sample)"
+    field, near = measure["field"], None
+    if field == "gap_at":
+        at, why = event_time(measure["since"], probe)
+        if at is None:
+            return None, why
+        near = contacts.around(at, [t for t, _ in series(measure["since"]["measure"], probe)])
+    window, values = measure.get("window"), []
+    for name, rows in bodies.items():
+        found = contacts.frames(rows, scale)
+        if not found:
+            return None, f"body {name}'s contact frames are unreadable"
+        if window is not None:
+            found = [f for f in found if window[0] <= f["t"] <= window[1]]
+        value = contacts.reduce(field, found, near)
+        if value is not None:
+            values.append(value if field == "tunnel" else value / scale)
+    if not values:
+        return None, ("no body was within reach of b around its event" if field == "gap_at"
+                      else "no body was read in the window")
+    return contacts.combine(values, measure.get("of") or ("min" if field == "gap_at" else "max")), None
