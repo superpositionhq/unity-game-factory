@@ -350,8 +350,9 @@ example in this engine's probes:
    results; hidden pass lines stay hidden; nothing asserts a name, order, format or timing the instruction does not
    give.
 
-The validator holds every task with a lead tag to these (section 6); a task without one, every task written before
-2026-12-03, is not touched: never add a lead tag to a shipped or returned task.
+The validator holds every task with a lead tag to these (section 6); a task first written from 2026-12-04
+06:00 UTC on must carry one; an untagged task written earlier is not touched: never add a lead tag to a shipped or
+returned task.
 
 ## 2. Picking the commits
 
@@ -909,7 +910,9 @@ Fix what you find in the task before it is packed:
   `*_exercised` probe on it, fewer than 2 whole-play invariant probes on 2 task plays, and a task with no
   `second_solution` note; on a game whose every task has a lead tag, the mix rule with its genre exception (docs/task-strength.md, sections 1 and 7).
   `--strength-bar warn` makes these warnings, and a game started before 2026-12-04 06:00 UTC (its workflow.jsonl's
-  first row) gets them as warnings by default. A task without a lead tag is never held to them.
+  first row) gets them as warnings by default. A task without a lead tag is held only to carrying one when it was
+  first written at or after 2026-12-04 06:00 UTC (its first `task.write` row, else the commit that added it on the
+  tasks branch); one written earlier is never held to them.
 - `limits`: 400 turns, 480 min, 150 USD, 1800 s tool timeout unless the task needs more; a long thread needs room.
 - `tools/validate-game.py` fails a game with fewer than 5 tasks or fewer than 4 `hard` ones, and a task that is
   `easy`, has no `seed.reference`, has fewer than 3 required probes of weight above 0 outside `still_works`, or has a
