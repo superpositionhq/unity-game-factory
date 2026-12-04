@@ -603,7 +603,15 @@ but one whose spec says `keep_saves` (a task play that names `after`: `check.Sid
 first, in `tasks.chain`'s order, again when another play ran since, and `probe.log` says `the saved data is kept: the
 play runs after the plays that left it`). A task play's `"fresh": true` says the first in so many words: it never
 names `after`. When a play ends, the probe calls `PlayerPrefs.Save()` before it ends the
-process (a normal quit writes them; `OnApplicationQuit` is not run). Clean means:
+process (a normal quit writes them; `OnApplicationQuit` is not run), but a first session's (its spec's `"quit":
+"game"`) quits through `Application.Quit`, so the game's `OnApplicationQuit` runs. A play's sessions: `"continues":
+"<play>"`, the saved data cleared, the named play played as a first session (`play_<name>-first`) that quits so,
+then this play launched as a new process on the same copy with `keep_saves` (4 sessions at most; a first session
+that didn't run its time out or quit by the game's own action, exit 0, fails the check; never with `after` or
+`fresh`); `"first_on_start": true`, the sessions played on the start and the saved data they left (files and
+PlayerPrefs) carried to every side; `"saves": "unreadable"` (each file of the persistent data folder, and each
+PlayerPrefs string, overwritten with a line that is no save) or `"unwritable"` (the folder and its files read-only,
+the PlayerPrefs key closed to writes, for the play), done at its launch (`sessions.py`). Clean means:
 the build gives the copy a company name of its own (`TaskProbe.<hash>`, section 5), the probe deletes PlayerPrefs and
 empties `persistentDataPath` when the play starts, read-only files too, leaving the folder itself (Unity makes it when
 the player starts, and a game writes into it without making it) (`Probe.ForgetSaves`: only when the company name is
@@ -956,9 +964,15 @@ audio, so it ran paced to real time):
 
 ```
 python tools\task_check\desk.py <copy>\Build\TaskProbe\Game.exe -screen-fullscreen 0 -screen-width 960
-    -screen-height 540 -logFile <copy>\Logs\TaskProbe\play.log -taskProbe <copy>\Logs\TaskProbe\play_spec.json
-    <play args...>
+    -screen-height 540 -logFile <copy>\Logs\TaskProbe\play.log <play args...>
 ```
+
+The spec's path is in the environment variable `PLAY_SPEC_FILE`, which the probe reads and clears at
+`SubsystemRegistration` (`Probe.SpecPath`), before the first scene loads, where it also fixes the play's clock
+(`Time.captureFramerate`): the AutoPlay drop-in and the mobile template's window leave the frame rate and the window
+to whoever fixed it, with no flag of the checker's. A game whose start's own files name `-taskProbe` (an older
+template's drop-ins read it; `seeds.names_flag`) is given `-taskProbe <copy>\Logs\TaskProbe\play_spec.json` before its
+play args as before, so it plays as it did.
 
 A mobile game's play asks for the phone's size instead (`-screen-width 1080 -screen-height 1920`, or 1920 and 1080).
 Unity holds a window to the display's size, so on a display lower than the phone the player starts smaller (measured:
@@ -1157,7 +1171,7 @@ files, which Unity makes in the copy.
   (`TASKPROBE_INPUTSYSTEM`, `TASKPROBE_UGUI`, `TASKPROBE_TMP`, `TASKPROBE_URP`, `TASKPROBE_PHYSICS` and the like); the
   VFX Graph and URP decals are read by reflection. So a project without one of them still compiles it, and a measure
   whose part the project lacks has no value and says so once (section 5, `query_errors`). It does nothing unless the
-  player's command line has `-taskProbe`, and a `Probe` put on an object by hand does nothing (`Probe.Active`). Each
+  player was started for a play (`PLAY_SPEC_FILE`, or `-taskProbe` on its command line), and a `Probe` put on an object by hand does nothing (`Probe.Active`). Each
   query kind is one class, `[ProbeQuery("kind")] public sealed class XQuery : Query`, found by reflection when a play
   starts, so a new kind touches no other file.
 - `Editor/` is the assembly `TaskProbe.Editor` (`Editor/TaskProbe.Editor.asmdef`: root namespace

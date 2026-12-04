@@ -845,6 +845,14 @@ Fix what you find in the task before it is packed:
   its time is up: `OnApplicationQuit` is not run (docs/task-probes.md, 1.1). A play whose check needs a first run (no
   save, default settings) may say `"fresh": true`, never together with `after`. _(why: every play without `after`
   already starts with the saved data cleared; the mark states it for the reader)_
+- **What the game keeps across a quit is checked across a quit.** An ask about a best score, saved settings, a
+  checkpoint or a save slot that survives closing the game is checked by a play that `continues` the play that makes
+  it: `{"name": "second_day", "seconds": 8, "continues": "first_day"}` (docs/task-probes.md 1.1). The game is quit as
+  a player quits it (its `OnApplicationQuit` runs) and started again, never a scene reloaded, so a value kept in
+  memory alone fails. The first session's inputs include whatever the player does to save (a menu's Save) when the
+  game saves only then. An ask about loading an older version's save names `"first_on_start": true`; an ask about a
+  broken or locked save stages it with `"saves": "unreadable"` or `"unwritable"`. A play that continues one never
+  names `after`. _(why: only a quit and a start again tells a save from a value kept in memory)_
 - **An ask that shows only after a contact** (a blow landing, getting hit, a stun, the last foe of a group falling) is
   staged, never left out because "no fixed play guarantees the contact": `pin` the foe or target ahead of the player
   (a target the build invents: the nearest thing a player can shove near the player) and press the task's own attack

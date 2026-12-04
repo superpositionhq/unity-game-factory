@@ -45,7 +45,7 @@ namespace TaskProbe
         static bool away;  // the window has been taken off the user's desktop
         static int ownDesktop = -1;  // unknown
         // nothing here acts unless the player was started for a play
-        static readonly bool Play = Array.Exists(Environment.GetCommandLineArgs(), a => string.Equals(a, "-taskProbe", StringComparison.OrdinalIgnoreCase));
+        static readonly bool Play = Probe.SpecPath() != null;
 
         [AOT.MonoPInvokeCallback(typeof(EnumProc))]
         static bool Visit(IntPtr hWnd, IntPtr lParam)

@@ -1,8 +1,9 @@
 // The task checker's probe (unity-game-factory tools/task_check): a timed, scripted play of the game for a task
-// check. The player is started with -taskProbe <spec file> (contract section 5): `shots` screenshots evenly over
-// `seconds` of play time, the scripted inputs at their times, the player's position and the camera every `every`
-// seconds, the spec's queries sampled with them, then probe.json in `out` and a clean exit. Without -taskProbe it
-// does nothing. The window is 960x540, or the spec's `size` (a mobile game's play: the phone's size, also on a
+// check. The player is started with the spec file's path in the environment variable PLAY_SPEC_FILE, which the probe
+// clears before the first scene loads (an older game: with -taskProbe <spec file>; contract section 5): `shots`
+// screenshots evenly over `seconds` of play time, the scripted inputs at their times, the player's position and the
+// camera every `every` seconds, the spec's queries sampled with them, then probe.json in `out` and a clean exit.
+// Without either it does nothing. The window is 960x540, or the spec's `size` (a mobile game's play: the phone's size, also on a
 // display too small to hold it: Window.Oversize; its clock starts once the window is that size).
 //
 // The play's clock is a fixed 30 fps (Time.captureFramerate): every frame is 1/30 s of play, however fast the machine
@@ -34,6 +35,10 @@ namespace TaskProbe
         const int MaxQueries = 256, MaxErrors = 50;
         const int MaxLoadFrames = 10 * Fps;  // the clock holds this long for one load at most
         const string SpecFormat = "unity-probe-play/1", QueriesFormat = "game-probe-queries/1";
+        /// <summary>The spec file's path, read from here and cleared, so the game's own code never finds it.</summary>
+        public const string SpecEnv = "PLAY_SPEC_FILE";
+        static bool specRead;
+        static string specPath;
         // the company name Editor/Build.cs gives the checker's build of a scratch copy, and nothing else has
         static readonly Regex OwnCompany = new Regex("^TaskProbe\\.[0-9a-f]{12}$", RegexOptions.CultureInvariant);
 
@@ -82,25 +87,46 @@ namespace TaskProbe
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Hide()
         {
-            var args = Environment.GetCommandLineArgs();
-            if (Array.FindIndex(args, a => string.Equals(a, "-taskProbe", StringComparison.OrdinalIgnoreCase)) < 0) return;
+            if (SpecPath() == null) return;
+            // the play's clock is fixed from the first moment (Begin fixes it again): a drop-in of the game's own that
+            // leaves the frame rate and the window to whoever fixed the clock (the factory's AutoPlay, a mobile
+            // template's window) finds it so before the first scene loads, without a flag of the checker's
+            Time.captureFramerate = Fps;
             Application.runInBackground = true;
             Window.MoveAway();
+        }
+
+        /// <summary>The play spec's path, read once: SpecEnv's, which is cleared then (the game's code runs after this
+        /// subsystem's registration, so it never finds it), else the one after -taskProbe on the command line (an older
+        /// game, whose own drop-ins read the flag); "" for the flag with no file after it, null when the player wasn't
+        /// started for a play.</summary>
+        public static string SpecPath()
+        {
+            if (specRead) return specPath;
+            specRead = true;
+            var named = Environment.GetEnvironmentVariable(SpecEnv);
+            if (!string.IsNullOrEmpty(named))
+            {
+                Environment.SetEnvironmentVariable(SpecEnv, null);
+                return specPath = named;
+            }
+            var args = Environment.GetCommandLineArgs();
+            var at = Array.FindIndex(args, a => string.Equals(a, "-taskProbe", StringComparison.OrdinalIgnoreCase));
+            return specPath = at < 0 ? null : at + 1 < args.Length ? args[at + 1] : "";
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            var args = Environment.GetCommandLineArgs();
-            var at = Array.FindIndex(args, a => string.Equals(a, "-taskProbe", StringComparison.OrdinalIgnoreCase));
-            if (at < 0) return;
+            var path = SpecPath();
+            if (path == null) return;
             Dictionary<string, object> spec = null;
             var why = "no file is named";
-            if (at + 1 < args.Length)
+            if (path != "")
             {
                 try
                 {
-                    spec = Json.Obj(Json.Parse(File.ReadAllText(args[at + 1], Encoding.UTF8)));
+                    spec = Json.Obj(Json.Parse(File.ReadAllText(path, Encoding.UTF8)));
                     why = spec == null ? "it isn't a JSON object" : Json.Str(spec, "format") != SpecFormat ? "its format isn't " + SpecFormat : null;
                 }
                 catch (Exception e) { why = e.Message; }
@@ -108,7 +134,7 @@ namespace TaskProbe
             if (why != null)
             {
                 // no play can come of it: the player ends at once, not at the checker's timeout as a game left running
-                Debug.LogError("TaskProbe: the play spec" + (at + 1 < args.Length ? " " + args[at + 1] : "") + " couldn't be read: " + why);
+                Debug.LogError("TaskProbe: the play spec" + (path != "" ? " " + path : "") + " couldn't be read: " + why);
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
                 TerminateProcess(GetCurrentProcess(), 2);  // at once: a quit is asked of the game, which may say no
 #else
@@ -762,11 +788,18 @@ namespace TaskProbe
             // what a normal quit writes: the PlayerPrefs a game set without saving them (a play that runs after this
             // one reads them); a game's own OnApplicationQuit is not run
             try { PlayerPrefs.Save(); } catch { }
+            // a first session (a spec's `"quit": "game"`): its saved data is what a player's quit leaves, so the game
+            // quits as a player's does, its OnApplicationQuit run, on every platform
+            if (Json.Str(spec, "quit") == "game")
+            {
+                Application.Quit(0);
+                return;
+            }
             // The play is over and its files are written and closed: the process ends here, with exit code 0. The
             // engine's own shutdown is no part of the play, a game may refuse it (Application.wantsToQuit) or hang
             // in it, and on a busy machine it has taken minutes (a player was killed at the checker's timeout four
             // minutes after its play had ended), which nothing in the process can cut short once the scripting
-            // runtime is gone. Only ever reached at the end of a -taskProbe play.
+            // runtime is gone. Only ever reached at the end of a play.
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             TerminateProcess(GetCurrentProcess(), 0);
 #else

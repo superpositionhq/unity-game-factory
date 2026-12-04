@@ -700,7 +700,7 @@ class MoreFairReadings(unittest.TestCase):
         self.assertFalse(probes.paced(plays["quiet"]) or probes.paced(None))
         specs = []
 
-        def job(label, argv, cwd, timeout, gpu=False):
+        def job(label, argv, cwd, timeout, gpu=False, env=None):
             specs.append(json.loads(Path(str(argv[argv.index("-taskProbe") + 1])).read_text(encoding="utf-8")))
             return types.SimpleNamespace(exit_code=0, timed_out=False, output="", seconds=1.0, waited=0.0)
 

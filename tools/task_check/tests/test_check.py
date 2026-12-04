@@ -848,7 +848,7 @@ class FakeMachine:
     def __init__(self, editor="C:/Unity/6000.3.26f1/Editor/Unity.exe", answer=None, code=0):
         self.editor, self.answer, self.code, self.jobs = Path(editor), answer, code, []
 
-    def job(self, label, argv, cwd, timeout, gpu=False):
+    def job(self, label, argv, cwd, timeout, gpu=False, env=None):
         argv = [str(a) for a in argv]
         self.jobs.append({"label": label, "argv": argv, "cwd": Path(cwd), "timeout": timeout, "gpu": gpu})
         output = self.answer(argv, Path(cwd)) if self.answer else ""

@@ -75,7 +75,6 @@ internal static class AutoPlayRun
             foreach (var e in flagErrors) Log(e, LogType.Error);
             return;
         }
-        probePlay = Flag(args, "-taskProbe");
         allowInput = Flag(args, "-autoplayAllowInput");
         mute = Flag(args, "-autoplayMute");
         scenarioName = Value(args, "-scenarioName") ?? "";
@@ -159,6 +158,10 @@ internal static class AutoPlayRun
     {
         Parse();
         if (!active || phase != Phase.Off) return;
+        // a play whose clock its starter fixed before the first scene (a task check's: its probe owns the window and
+        // the frame rate); read here, after every SubsystemRegistration, never from a flag of the checker's
+        probePlay = Time.captureFramerate > 0;
+        if (probePlay && Value(Environment.GetCommandLineArgs(), "-goTimeout") == null) goTimeout = 0.0;
         try
         {
             Directory.CreateDirectory(outputDir);

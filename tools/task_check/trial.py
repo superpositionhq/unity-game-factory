@@ -387,6 +387,9 @@ def try_task(repo, task, raw, scratch, out_dir, agent, exe, runs=1, model=None, 
             if label == "start":
                 own = unity.Machine.for_project(scratch / label, direct)
         start, reference = sides["start"], sides["reference"]
+        flag = seeds.names_flag(repo, shas["commit"])  # (an older game's drop-ins read the probe's flag: it keeps it)
+        for found in sides.values():
+            found.flag, found.start_side = flag, start
         if not start.built() and tasks.fails_at_start(task) is None:
             return finish("ERROR", [f"the start doesn't build: {start.why_unbuilt()} (run task-check.py first)"])
         if not reference.built():
@@ -446,6 +449,7 @@ def try_task(repo, task, raw, scratch, out_dir, agent, exe, runs=1, model=None, 
                     raise RuntimeError(f"the agent moved the project to Unity {moved}, newer than the {opens} the "
                                        "start and the reference were opened with: not graded")
                 tried, _ = side(label, folder, task, direct, timeout, build_timeout, evidence, log, at_least=opens)
+                tried.flag, tried.start_side = flag, start
                 grade = check.Grade(task, "reference", start, reference, thresholds, side=tried).run()
             except (seeds.WrongEngine, FileNotFoundError, RuntimeError) as exc:  # Unity version or project changed
                 if isinstance(exc, unity.MachineError) and not isinstance(exc, unity.BuildStopped):

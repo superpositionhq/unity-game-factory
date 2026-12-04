@@ -1631,12 +1631,80 @@ def task_semantic_errors(t):
             if missing:
                 errs.append(f'check {n} needs {missing}, which come later or do not exist')
             seen.add(n)
-    return errs + render_errors(checks) + play_after_errors(checks)
+    return errs + render_errors(checks) + play_after_errors(checks) + session_errors(checks, broken)
 
 
 def fresh_after_error(name):
     """Why task play `name` can't be both `fresh` and run `after` other plays."""
     return f'task play {name} is fresh (it starts with the saved data cleared), so it runs after no play: drop its after'
+
+
+# a play's sessions (docs/task-probes.md 1.1): the sessions a play's `continues` chain plays
+# before it, at most, and what a play's `saves` does to the game's save files at its launch
+SESSIONS = 4
+SAVE_STAGES = ('unreadable', 'unwritable')
+
+
+def session_errors(checks, broken=None):
+    """A task play's `continues`, `first_on_start` and `saves` (docs/task-probes.md 1.1, "Sessions"): `continues`
+    names a task play of the task, never the play itself, never with `after` or `fresh`; the play it names runs after no play, and the plays continued one
+    after another are SESSIONS at most and never come back to one; `first_on_start` only with `continues`, and never
+    when the start doesn't build (`broken`: the build check that says so); and no play names a play that continues a
+    session in its `after` (what it starts from is its own sessions' alone)."""
+    plays = {}
+    for c in checks:
+        named = [c.get('play')] if c.get('kind') == 'probe' else (c.get('plays') or [] if c.get('kind') == 'judge' else [])
+        for p in named:
+            if isinstance(p, dict) and isinstance(p.get('name'), str):
+                plays.setdefault(p['name'], p)
+    errs = []
+    for name, p in plays.items():
+        first = p.get('continues')
+        if p.get('first_on_start') is True and not first:
+            errs.append(f'play {name} plays its first session on the start, so it continues a session: name it in '
+                        '`continues`')
+        if p.get('saves') is not None and p.get('saves') not in SAVE_STAGES:
+            errs.append(f"play {name}: saves is one of {', '.join(SAVE_STAGES)}")
+        if not isinstance(first, str):
+            continue
+        if first == name:
+            errs.append(f'play {name} continues itself')
+            continue
+        if p.get('fresh') is True:
+            errs.append(f'play {name} starts from a cleared save, so it runs after no play and continues no session')
+        if p.get('after'):
+            errs.append(f'play {name} continues a session and runs after plays too: a first session starts from a '
+                        "cleared save, so what those plays wrote is gone; name one or the other")
+        if p.get('first_on_start') is True and broken:
+            errs.append(f"play {name} plays its first session on the start (first_on_start), but the start doesn't "
+                        f'build ({broken}: fails_at_start), so it is never played')
+        chain, seen, cur = [], {name}, p
+        while isinstance(cur.get('continues'), str) and cur['continues'] != cur.get('name'):
+            nxt = plays.get(cur['continues'])
+            if nxt is None:
+                errs.append(f"task play {cur.get('name')} continues {cur['continues']}, which is no task play of the "
+                            'task')
+                break
+            if nxt['name'] in seen:
+                errs.append(f"task play {name}'s sessions come back to {nxt['name']}: a play continues a session "
+                            'that ended before it')
+                break
+            if nxt.get('after'):
+                errs.append(f"task play {cur.get('name')} continues {nxt['name']}, which runs after other plays: the "
+                            'sessions a play continues start from a cleared save, alone')
+                break
+            seen.add(nxt['name'])
+            chain.append(nxt)
+            cur = nxt
+        if len(chain) > SESSIONS:
+            errs.append(f'task play {name} continues a chain of {len(chain)} sessions, more than {SESSIONS}')
+    for name, p in plays.items():
+        for other in p.get('after') or [] if isinstance(p.get('after'), list) else []:
+            if isinstance(plays.get(other), dict) and isinstance(plays[other].get('continues'), str):
+                errs.append(f'task play {name} runs after {other}, which continues a session: what that play starts '
+                            'from is its own sessions\' alone; name the session it continues in `after`, or continue '
+                            f'it in {name} too')
+    return list(dict.fromkeys(errs))
 
 
 def play_after_errors(checks):
