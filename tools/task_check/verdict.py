@@ -150,6 +150,8 @@ def noop_score(task, start, judged=()):
     deterministic checks (its probes, log_absent, file_exists and package; build and boot carry weight 0 by the
     validator); `judged` names the judges the writer's scores pass on the start (judges.noop_passes). A code_judge
     never passes a no-op (the Lab's code judge fails a run that changed no file)."""
+    if task.get("progress_gate") and not task.get("rubric"):
+        return 0.0, []  # this side is the unchanged start
     skipped = {c["name"] for c in start["checks"] if str(c["detail"]).startswith("skipped: task play ")}  # gate rule
     weights = {c["name"]: c["weight"] for _, c in tasks.checks(task) if c["name"] not in skipped}
     total = sum(weights.values())
@@ -194,10 +196,13 @@ def verdict(task, reference, start):
     """(valid, why, notes) from the reference's and the start's check rows ({"checks": [{name, kind, passed,
     detail}]}). `reference` None: a start-only check."""
     why, notes = [], []
-    if task.get("rubric") and start is not None:  # the progress gate (the Lab's game grader 1.45.0)
-        shown = task_rubric.start_shows_no_progress(task["rubric"], start["checks"])
+    if (task.get("rubric") or task.get("progress_gate")) and start is not None:
+        shown = task_rubric.start_shows_no_progress(task.get("rubric") or [], start["checks"])
         passed = {c["name"] for c in start["checks"] if c["passed"]}
-        if shown and passed.issuperset(shown):  # (Lab game grader 1.47.0)
+        if shown and passed.issuperset(shown) and not task.get("rubric"):
+            why.append(f"progress gate: the start already passes {', '.join(shown)}; use an outcome check that the "
+                       "start fails, or move regression checks to still_works")
+        elif shown and passed.issuperset(shown):  # (Lab game grader 1.47.0)
             why.append(f"progress gate: the start passes {', '.join(shown)}, so an untouched start would score: move "
                        "each to still_works (required) or make it a penalty item's")
         elif shown is not None:

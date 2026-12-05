@@ -1158,7 +1158,7 @@ def check_mobile(rep, repo, files):
 
 
 TASK_NAME = re.compile(r'^[a-z0-9][a-z0-9-]{1,62}\Z')
-GRADER_KEYS = ('milestones', 'rubric')  # the grader's half of a task, with seed.reference
+GRADER_KEYS = ('milestones', 'rubric', 'progress_gate')  # the grader's half of a task, with seed.reference
 
 
 # A play's command line (play_args, a task play's args): the player's own arguments, never the checker's
