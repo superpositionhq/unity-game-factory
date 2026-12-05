@@ -208,10 +208,18 @@ def session_chain(plays, name):
     return chain[-SESSIONS:]
 
 
+def killed_at_end(played):
+    """Whether the probe recorded a scheduled kill and the process exited."""
+    return ((played.probe or {}).get("ended") == "killed" and not played.timed_out
+            and played.exit_code in (0, -9, 137))
+
+
 def clean(played):
     """Whether a first session ended cleanly: it ran its time out, or the game quit by its own action (the probe ended
     at the game's shutdown, exit 0, not timed out), so whatever the game saves when it quits ran."""
     ended = (played.probe or {}).get("ended")
+    if getattr(played, "ends", None) == "killed":
+        return killed_at_end(played)
     return ended == "time" or (ended == "shutdown" and played.exit_code == 0 and not played.timed_out)
 
 

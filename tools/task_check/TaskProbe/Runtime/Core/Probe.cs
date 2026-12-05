@@ -52,6 +52,7 @@ namespace TaskProbe
         Dictionary<string, object> spec;
         string outDir, scene;
         double seconds = 20.0, every = 0.5;
+        bool killAtEnd;
         int shots;
         bool sound;
         Sel playerSel;
@@ -183,6 +184,7 @@ namespace TaskProbe
             logFile = new StreamWriter(Path.Combine(outDir, "probe.log"), false, new UTF8Encoding(false)) { AutoFlush = true };
             if (kept != null) Log(kept);
             seconds = Math.Min(Math.Max(Json.Num(spec, "seconds", 20.0), 1.0), 1200.0);  // a play up to checks.PLAY_SECONDS (probe 1.7.0)
+            killAtEnd = Json.Str(spec, "ends") == "killed";
             every = Math.Min(Math.Max(Json.Num(spec, "every", 0.5), 0.1), 1.0);
             shots = (int)Math.Min(Math.Max(Json.Num(spec, "shots", 4.0), 0.0), 64.0);
             scene = Json.Str(spec, "scene");
@@ -664,6 +666,17 @@ namespace TaskProbe
 #endif
                 shotsTaken++;
             }
+            if (killAtEnd && t >= seconds - 1e-9)
+            {
+                // Close the probe files without entering Finish's PlayerPrefs.Save or Application.Quit path.
+                Finish("killed", false);
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+                TerminateProcess(GetCurrentProcess(), 0);
+#elif UNITY_STANDALONE_LINUX && !UNITY_EDITOR
+                raise(9);  // SIGKILL
+#endif
+                return;
+            }
             if (t >= seconds + 0.5)
             {
                 // a sample that reads the frame drawn after it waits for that frame (a few frames at most)
@@ -846,6 +859,8 @@ namespace TaskProbe
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process, uint exitCode);
+#elif UNITY_STANDALONE_LINUX && !UNITY_EDITOR
+        [DllImport("libc")] static extern int raise(int signal);
 #endif
     }
 }

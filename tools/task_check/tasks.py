@@ -335,7 +335,7 @@ def play(p):
         out["scene"] = p["scene"]
     if "args" in p:
         out["args"] = list(p["args"] or [])
-    for key in ("continues", "first_on_start", "saves"):  # its sessions (docs/task-probes.md 1.1), only when set
+    for key in ("continues", "first_on_start", "saves", "ends"):  # its sessions (docs/task-probes.md 1.1), only when set
         if p.get(key) is not None:
             out[key] = p[key]
     return out
