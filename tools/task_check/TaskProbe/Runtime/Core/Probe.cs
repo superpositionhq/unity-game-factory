@@ -860,7 +860,7 @@ namespace TaskProbe
         [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
         [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process, uint exitCode);
 #elif UNITY_STANDALONE_LINUX && !UNITY_EDITOR
-        [DllImport("libc")] static extern int raise(int signal);
+        [DllImport("libc.so.6")] static extern int raise(int signal);
 #endif
     }
 }
