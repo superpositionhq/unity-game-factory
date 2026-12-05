@@ -405,7 +405,7 @@ class Project:
                       round(found.waited + spent[1], 3), report, cause, stopped)
 
     def play(self, seconds, shots, timeout, scene=None, inputs=None, queries=None, args=(), every=None, player=None,
-             keep_saves=False, flag=True, session=False, take_saves=False, saves=None, stage=None):
+             keep_saves=False, flag=True, session=False, take_saves=False, saves=None, stage=None, ends=None):
         """The built player for `seconds` of game time through the probe: windowed at 960x540 on its own desktop, a fixed
         30 fps, `shots` screenshots, `inputs` sent at their times, `queries` (probes.query_file) sampled every `every`
         s, `scene` opened (None: the project's first build scene), `player` (an object select, or None: the probe
@@ -431,7 +431,9 @@ class Project:
                 "queries": queries or {"format": probes.QUERIES_FORMAT, "every": every, "queries": []}}
         if keep_saves or saves is not None or stage is not None:
             spec["keep_saves"] = True
-        if session or take_saves:  # its saved data is what a quit leaves: the game's own quit runs
+        if ends == "killed":
+            spec["ends"] = ends
+        elif session or take_saves:  # its saved data is what a quit leaves: the game's own quit runs
             spec["quit"] = "game"
         if mobile:  # a desktop game's spec is as it always was
             spec.update(size=[width, height], touch=True)

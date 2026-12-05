@@ -6427,6 +6427,20 @@
       "additionalProperties": false,
       "description": "A task-defined scripted play: `inputs` (keys, axes, widget clicks, cursor moves, teleports, waits, touches) sent at their\ntimes during `seconds`; its own `scene` instead of the task's play_scene (null: the project's first build scene)\nand `args` on its command line instead of the task's play_args (a flag, -name, then its values, but never the\ngrader's own: the engine flags in docs/task-probes.md section 1.1, -taskProbe*), each only when the play has the\nkey; and samples every `every` seconds (default 0.5). `after`: the task plays (probe or judge plays of the task) that run\nand end on the same side before it starts, for a play that reads what another writes (a save): it starts on the\nsaved data they left, where every other play starts with none; one that failed still counts as run. `fresh`: the\nplay starts with the game's saved data cleared, as every play without `after` does; never with `after`.\n`continues`: the task play whose session it continues, for a play that reads what the game kept across a\nquit and a relaunch (a best score, saved settings, a checkpoint): on each side the game's saved data is cleared,\nthat play is played as a first session and quits through Application.Quit (the game's OnApplicationQuit runs),\nand this play is launched after it as a new process on the same copy; a first session that didn't end cleanly\nfails the check. Never with `after` or `fresh`. `first_on_start`: the sessions it continues are played on the game\nas the task began (the start), and the saved data they left is what this play starts from on every side; only\nwith `continues`. `saves`: the game's saved data (its persistent data folder and PlayerPrefs) as the play finds it\nat its launch, after whatever its `continues`, `after` or `fresh` left: \"unreadable\", each file overwritten with\nbytes that are no save; \"unwritable\", made read-only for the play, so every save the game tries fails.",
       "properties": {
+        "ends": {
+          "anyOf": [
+            {
+              "const": "killed",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hard-kill the process at the play's end, skipping shutdown and saves on exit.",
+          "title": "Ends"
+        },
         "after": {
           "anyOf": [
             {

@@ -1168,7 +1168,7 @@ DENIED_PLAY_ARGS = {'batchmode', 'nographics', 'quit', 'logfile', 'nolog', 'proj
                     'monitor', 'parenthwnd', 'single-instance', 'window-mode'}
 DENIED_PLAY_PREFIXES = ('screen-', 'force-', 'taskprobe')
 # a task play's `scene` and `args` take the task's place only when present, so they have no default here
-TASK_PLAY_DEFAULTS = {'inputs': [], 'every': None, 'after': None}
+TASK_PLAY_DEFAULTS = {'inputs': [], 'every': None, 'after': None, 'ends': None}
 
 
 def denied_play_args(args):
